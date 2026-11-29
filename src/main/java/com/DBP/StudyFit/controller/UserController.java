@@ -30,6 +30,7 @@ import jakarta.servlet.http.HttpSession;
  *  GET  /user/logout     로그아웃               → /user/login 으로 redirect
  *  POST /user/update     내 정보 수정(이름, 전공) → /mypage 로 redirect
  *  POST /user/password   비밀번호 변경           → /mypage 로 redirect
+ *  GET  /user/withdraw   회원 탈퇴 화면          → user/withdrawForm.jsp
  *  POST /user/withdraw   회원 탈퇴              → /user/login 으로 redirect
  *
  * 로그인하면 세션 "loginUser"에 User 객체(비밀번호 제외)를 저장한다.
@@ -44,6 +45,7 @@ public class UserController {
 
     private static final String JOIN_VIEW = "user/joinForm";
     private static final String LOGIN_VIEW = "user/loginForm";
+    private static final String WITHDRAW_VIEW = "user/withdrawForm";
 
     private final UserManager userManager;
     private final StudyProfileManager profileManager;
@@ -204,6 +206,14 @@ public class UserController {
     }
 
     /* =========================== 회원 탈퇴 =========================== */
+
+    @GetMapping("/withdraw")
+    public String withdrawForm(@SessionAttribute(name = SESSION_USER, required = false) User loginUser) {
+        if (loginUser == null) {
+            return LOGIN_REDIRECT;
+        }
+        return WITHDRAW_VIEW;
+    }
 
     @PostMapping("/withdraw")
     public String withdraw(@SessionAttribute(name = SESSION_USER, required = false) User loginUser,

@@ -238,6 +238,17 @@ public class JoinApplicationDAO {
         }
     }
 
+    // 회원 탈퇴 시 그 회원의 처리 전(P) 신청을 모두 거절(R)로 변경 (트랜잭션용, 바뀐 행 수 반환)
+    public int rejectPendingByMember(Connection conn, int memberId) throws SQLException {
+        String update = "UPDATE join_application "
+                + "SET status = 'R', processed_at = SYSDATE "
+                + "WHERE member_id = ? AND status = 'P'";
+        try (PreparedStatement ps = conn.prepareStatement(update)) {
+            ps.setInt(1, memberId);
+            return ps.executeUpdate();
+        }
+    }
+
     // 신청자가 처리 전 신청을 취소
     public int remove(int applicationId, int applicantId) {
         JDBCUtil jdbcUtil = new JDBCUtil();
