@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -79,6 +80,7 @@ public class GoalController {
     public String create(@RequestParam Integer teamId,
                          @RequestParam GoalScope scope,
                          @ModelAttribute("form") GoalForm form,
+                         BindingResult bindingResult,   // 반드시 GoalForm 바로 뒤에 둔다 (변환 오류를 400 대신 여기로 받는다)
                          @SessionAttribute(name = SESSION_USER, required = false) User user,
                          Model model, RedirectAttributes redirectAttributes) {
         if (user == null) {
@@ -93,6 +95,11 @@ public class GoalController {
         Map<String, String> errors;
         try {
             errors = goalManager.createGoal(teamId, scope, userId, form);
+            // 마감일이 날짜로 변환되지 않으면 form.dueDate 는 null 이라 Manager 가 저장하지 않고 오류를 돌려준다.
+            // 그 오류 문구를 "입력 안 함"이 아니라 "형식 오류"로 바꿔서 같은 화면에 보여준다.
+            if (bindingResult.hasFieldErrors("dueDate")) {
+                errors.put("dueDate", "마감일은 yyyy-MM-dd 형식의 날짜로 입력해 주세요.");
+            }
         } catch (IllegalStateException e) {
             // 저장 오류: DAO 가 이미 롤백했다. 입력값(form)을 유지한 채 재시도를 안내한다.
             log.error("목표 저장 실패 teamId={}, scope={}, userId={}", teamId, scope, userId, e);
