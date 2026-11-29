@@ -140,7 +140,7 @@ public class JoinApplicationController {
 
         try {
             List<ApplicationDetailDTO> applications =
-                    joinApplicationManager.getMyApplications(user.getUserId());
+                    joinApplicationManager.getSentApplications(user.getUserId());
             model.addAttribute("applications", applications);
         } catch (IllegalStateException e) {
             model.addAttribute("errorMessage", e.getMessage());

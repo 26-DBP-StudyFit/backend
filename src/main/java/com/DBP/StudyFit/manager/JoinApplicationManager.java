@@ -132,7 +132,7 @@ public class JoinApplicationManager {
     }
 
     // 내 가입 신청 결과 조회 (신청자)
-    public List<ApplicationDetailDTO> getMyApplications(int userId) {
+    public List<ApplicationDetailDTO> getSentApplications(int userId) {
         List<ApplicationDetailDTO> list = joinApplicationDAO.findMyApplicationsWithTeam(userId);
         if (list == null)   // DAO는 DB 오류 시 null을 반환
             throw new IllegalStateException("가입 신청 내역 조회 중 오류가 발생했습니다.");
