@@ -2,7 +2,7 @@ package com.DBP.StudyFit.dao;
 
 import com.DBP.StudyFit.JDBCUtil;
 import com.DBP.StudyFit.domain.RegionCode;
-import com.DBP.StudyFit.domain.Study_Category;
+import com.DBP.StudyFit.domain.StudyCategory;
 import com.DBP.StudyFit.domain.Team;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Repository;
@@ -48,7 +48,7 @@ public class TeamDAO {
         Team team = new Team();
         team.setTeamId(rs.getInt("team_id"));
         team.setTitle(rs.getString("title"));
-        team.setStudyCategory(Study_Category.valueOf(rs.getString("study_category")));
+        team.setStudyCategory(StudyCategory.valueOf(rs.getString("study_category")));
         team.setRecruitCount(rs.getInt("recruit_count"));
         team.setRegionCode(RegionCode.valueOf(rs.getString("region_code")));
         team.setStudyDay(DayOfWeek.valueOf(rs.getString("preferred_days")));
