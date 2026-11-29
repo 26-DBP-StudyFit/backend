@@ -10,6 +10,7 @@ import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.dto.ApplicationListDTO;
 import com.DBP.StudyFit.exception.NotTeamLeaderException;
 import org.springframework.stereotype.Service;
+import com.DBP.StudyFit.dto.ApplicationDetailDTO;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -131,8 +132,8 @@ public class JoinApplicationManager {
     }
 
     // 내 가입 신청 결과 조회 (신청자)
-    public List<JoinApplication> getMyApplications(int userId) {
-        List<JoinApplication> list = joinApplicationDAO.findApplicationsByApplicantId(userId);
+    public List<ApplicationDetailDTO> getMyApplications(int userId) {
+        List<ApplicationDetailDTO> list = joinApplicationDAO.findMyApplicationsWithTeam(userId);
         if (list == null)   // DAO는 DB 오류 시 null을 반환
             throw new IllegalStateException("가입 신청 내역 조회 중 오류가 발생했습니다.");
         return list;
