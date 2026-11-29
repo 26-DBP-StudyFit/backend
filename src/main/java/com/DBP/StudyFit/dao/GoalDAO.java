@@ -131,6 +131,44 @@ public class GoalDAO {
     }
 
     /**
+     * 회원의 전체 활동 지표(목표 달성률) 계산에 쓸 목표를 조회한다. 없으면 빈 리스트. (FR-D-07 후보자 통산 지표용)
+     * 대상은 "회원이 속한 모든 팀의 팀 목표 + memberId 가 소유한 개인 목표"이다.
+     * 다른 팀원의 개인 목표는 포함하지 않는다.
+     *
+     * @throws IllegalArgumentException memberId 가 null 인 경우
+     * @throws IllegalStateException    DB 오류
+     */
+    public List<Goal> findForActivityMetricsByUser(Integer memberId) {
+        if (memberId == null) {
+            throw new IllegalArgumentException("활동 지표 조회에는 회원 ID가 필요합니다.");
+        }
+
+        JDBCUtil jdbcUtil = new JDBCUtil();
+        String query = "SELECT " + SELECT_COLUMNS + " FROM activity_goal " +
+                "WHERE (goal_scope = ? AND team_id IN (SELECT team_id FROM team_member WHERE member_id = ?)) " +
+                "OR (goal_scope = ? AND owner_member_id = ?) " +
+                "ORDER BY due_date, goal_id";
+        jdbcUtil.setSqlAndParameters(query, new Object[] {
+                GoalScope.TEAM.getCode(), memberId, GoalScope.PERSONAL.getCode(), memberId});
+
+        try {
+            ResultSet rs = queryOrThrow(jdbcUtil, "회원 전체 활동 지표용 목표 조회");
+            List<Goal> goals = new ArrayList<>();
+            while (rs.next()) {
+                goals.add(map(rs));
+            }
+            return goals;
+        } catch (IllegalStateException e) {
+            throw e;
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new IllegalStateException("회원 전체 활동 지표용 목표 조회 중 DB 오류가 발생했습니다.", e);
+        } finally {
+            jdbcUtil.close();
+        }
+    }
+
+    /**
      * 목표를 저장한다. 시퀀스로 새 goalId 를 받아 INSERT 후 commit 하고,
      * goal 에 goalId 를 채워서 반환한다. 새 목표는 항상 진행 중('N')으로 저장된다.
      * 실패하면 rollback 후 IllegalStateException.
