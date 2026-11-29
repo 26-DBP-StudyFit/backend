@@ -142,7 +142,7 @@ public class GoalManager {
 
         Team team = new Team();
         team.setTeamId(teamId);
-        TeamMember creator = new TeamMember(teamId, userId.longValue(), null, null);
+        TeamMember creator = new TeamMember(teamId, userId, null, null);
         TeamMember owner = (scope == GoalScope.PERSONAL) ? creator : null;
 
         goalDAO.insert(new Goal(team, owner, creator, title, description, scope, form.getDueDate()));

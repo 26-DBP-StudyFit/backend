@@ -115,7 +115,7 @@ public class GoalDAO {
             insert.append("(goal_id, goal_scope, title, description, due_date, achieved_flag, team_id, owner_member_id) ");
             insert.append("VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 
-            Long ownerMemberId = goal.getOwner() == null ? null : goal.getOwner().getMemberId();
+            Integer ownerMemberId = goal.getOwner() == null ? null : goal.getOwner().getMemberId();
             Object[] parameters = new Object[] {
                     newGoalId,
                     goal.getScope().getCode(),
@@ -189,9 +189,9 @@ public class GoalDAO {
         team.setTeamId(teamId);
 
         TeamMember owner = null;
-        Number ownerMemberId = (Number) rs.getObject("owner_member_id");
+        Integer ownerMemberId = (Integer) rs.getObject("owner_member_id");
         if (ownerMemberId != null) {
-            owner = new TeamMember(teamId, ownerMemberId.longValue(), null, null);
+            owner = new TeamMember(teamId, ownerMemberId, null, null);
         }
 
         Goal goal = new Goal();
