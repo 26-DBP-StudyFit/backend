@@ -207,17 +207,19 @@ public class TeamMemberDAO {
         jdbcUtil.setSqlAndParameters(sql, new Object[] {teamId, memberId});
         try {
             ResultSet rs = jdbcUtil.executeQuery();
-            if (rs != null && rs.next()) {
-                return Optional.of(mapTeamMember(rs));
+            if (rs == null) {   // JDBCUtil.executeQuery는 실패하면 null을 반환한다
+                throw new IllegalStateException("팀원 조회 중 DB 오류가 발생했습니다.");
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
+            return rs.next() ? Optional.of(mapTeamMember(rs)) : Optional.empty();
+        } catch (IllegalStateException e) {
+            throw e;
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new IllegalStateException("팀원 조회 중 DB 오류가 발생했습니다.", e);
         } finally {
             jdbcUtil.close();
         }
-        return Optional.empty();
     }
-
 
      // 팀 구성원의 회원 ID 목록을 가입 순으로 조회한다. (공통 가능 시간의 미등록 팀원 판별용)
      // 구성원이 없으면 빈 리스트, DB 오류가 나면 null 을 반환한다.
