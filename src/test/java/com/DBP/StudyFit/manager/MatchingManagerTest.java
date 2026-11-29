@@ -22,7 +22,7 @@ import com.DBP.StudyFit.domain.StudyProfile;
 import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.TeamMember;
 import com.DBP.StudyFit.domain.TeamMemberRole;
-import com.DBP.StudyFit.manager.MatchingManager.MatchEvaluation;
+import com.DBP.StudyFit.dto.MatchEvaluation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

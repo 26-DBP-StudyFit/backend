@@ -17,6 +17,7 @@ import com.DBP.StudyFit.domain.StudyProfile;
 import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.TeamMember;
 import com.DBP.StudyFit.domain.TeamProfileSnapshot;
+import com.DBP.StudyFit.dto.MatchEvaluation;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -121,30 +122,5 @@ public class MatchingManager {
 
     private static BigDecimal divideScore(BigDecimal numerator, int denominator) {
         return numerator.divide(BigDecimal.valueOf(denominator), SCORE_SCALE, SCORE_ROUNDING);
-    }
-
-    public static final class MatchEvaluation {
-        private final MatchResult matchResult;
-        private final TeamProfileSnapshot teamSnapshot;
-        private final List<ProfileComparison> comparisons;
-
-        public MatchEvaluation(MatchResult matchResult, TeamProfileSnapshot teamSnapshot,
-                               List<ProfileComparison> comparisons) {
-            this.matchResult = matchResult;
-            this.teamSnapshot = teamSnapshot;
-            this.comparisons = List.copyOf(comparisons);
-        }
-
-        public MatchResult getMatchResult() {
-            return matchResult;
-        }
-
-        public TeamProfileSnapshot getTeamSnapshot() {
-            return teamSnapshot;
-        }
-
-        public List<ProfileComparison> getComparisons() {
-            return comparisons;
-        }
     }
 }
