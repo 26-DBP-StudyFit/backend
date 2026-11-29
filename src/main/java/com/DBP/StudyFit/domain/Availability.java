@@ -5,10 +5,10 @@ import com.DBP.StudyFit.domain.TeamMember;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 
-/** 도메인 클래스 설계: Availability (id, teamMember, dayOfWeek, startTime, endTime, changeTime()) */
+/** 도메인 클래스 설계: Availability (availabilityId, teamMember, dayOfWeek, startTime, endTime, changeTime()) */
 public class Availability {
 
-    private Long id;
+    private Integer availabilityId;
     private TeamMember teamMember;
     private DayOfWeek dayOfWeek;
     private LocalTime startTime;
@@ -17,8 +17,8 @@ public class Availability {
     public Availability() {
     }
 
-    public Availability(Long id, TeamMember teamMember, DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime) {
-        this.id = id;
+    public Availability(Integer availabilityId, TeamMember teamMember, DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime) {
+        this.availabilityId = availabilityId;
         this.teamMember = teamMember;
         this.dayOfWeek = dayOfWeek;
         this.startTime = startTime;
@@ -38,8 +38,8 @@ public class Availability {
         this.endTime = end;
     }
 
-    public Long getId() {
-        return id;
+    public Integer getAvailabilityId() {
+        return availabilityId;
     }
 
     public TeamMember getTeamMember() {

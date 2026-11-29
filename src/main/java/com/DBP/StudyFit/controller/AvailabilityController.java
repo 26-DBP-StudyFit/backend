@@ -74,7 +74,7 @@ public class AvailabilityController {
         if (user == null) {
             return "redirect:/user/login";
         }
-        long userId = user.getUserId();
+        Integer userId = user.getUserId();
 
         teamManager.validateMember(teamId, userId);
         AvailabilityForm form = availabilityManager.getAvailability(teamId, userId);
@@ -94,7 +94,7 @@ public class AvailabilityController {
         if (user == null) {
             return "redirect:/user/login";
         }
-        long userId = user.getUserId();
+        Integer userId = user.getUserId();
 
         // POST 에서도 구성원 여부를 다시 확인한다. 저장 대상은 항상 '로그인 사용자 본인'이다.
         teamManager.validateMember(teamId, userId);
@@ -131,7 +131,7 @@ public class AvailabilityController {
         if (user == null) {
             return "redirect:/user/login";
         }
-        long userId = user.getUserId();
+        Integer userId = user.getUserId();
 
         teamManager.validateMember(teamId, userId);
         CommonAvailabilityResult result = availabilityManager.calculateCommonAvailability(teamId);

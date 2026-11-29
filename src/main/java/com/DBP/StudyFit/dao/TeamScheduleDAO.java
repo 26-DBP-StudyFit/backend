@@ -15,4 +15,7 @@ public interface TeamScheduleDAO {
 
     /** 일정 등록. scheduleId는 시퀀스(SEQ_SCHEDULE)로 채워져 dto에 반환된다. */
     int insert(ScheduleDTO schedule);
+
+    // TeamScheduleDAO
+    ScheduleDTO findById(@Param("teamScheduleId") Integer teamScheduleId);
 }

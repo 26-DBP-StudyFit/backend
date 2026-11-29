@@ -43,18 +43,18 @@ public class TeamMemberDAO {
                     "VALUES (seq_team_member.NEXTVAL, ?, ?, ?, SYSTIMESTAMP)";
 
     /** 팀 생성 직후 생성자를 팀장으로 등록한다. 반환값은 삽입 행 수이다. */
-    public int insertLeader(Connection conn, Integer teamId, long memberId)
+    public int insertLeader(Connection conn, Integer teamId, Integer memberId)
             throws SQLException {
         return insert(conn, teamId, memberId, TeamMemberRole.LEADER);
     }
 
     /** 가입 승인 처리 중 신청자를 일반 팀원으로 등록한다. */
-    public int insertMember(Connection conn, Integer teamId, long memberId)
+    public int insertMember(Connection conn, Integer teamId, Integer memberId)
             throws SQLException {
         return insert(conn, teamId, memberId, TeamMemberRole.MEMBER);
     }
 
-    private int insert(Connection conn, Integer teamId, long memberId, TeamMemberRole role)
+    private int insert(Connection conn, Integer teamId, Integer memberId, TeamMemberRole role)
             throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(INSERT_SQL)) {
             ps.setLong(1, teamId);
@@ -66,7 +66,7 @@ public class TeamMemberDAO {
 
     /** 특정 팀에서 회원의 소속 정보를 조회한다. 없으면 Optional.empty(). */
     public Optional<TeamMember> findByTeamIdAndMemberId(
-            Connection conn, Integer teamId, long memberId) throws SQLException {
+            Connection conn, Integer teamId, Integer memberId) throws SQLException {
         String sql = "SELECT team_id, member_id, role, joined_at " +
                 "FROM team_member WHERE team_id = ? AND member_id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -104,7 +104,7 @@ public class TeamMemberDAO {
     }
 
     /** 회원이 소속된 팀(팀 제목 포함)을 최근 가입순으로 조회한다. team.title 이 채워진다. */
-    public List<TeamMember> findTeamsByMemberId(Connection conn, long memberId)
+    public List<TeamMember> findTeamsByMemberId(Connection conn, Integer memberId)
             throws SQLException {
         String sql =
                 "SELECT tm.team_id, tm.member_id, tm.role, tm.joined_at, t.title AS team_title " +
@@ -128,7 +128,7 @@ public class TeamMemberDAO {
     }
 
     /** 가입 여부 사전 확인용. 중복 등록 최종 방지는 DB UNIQUE 제약이 담당한다. */
-    public boolean existsByTeamIdAndMemberId(Connection conn, Integer teamId, long memberId)
+    public boolean existsByTeamIdAndMemberId(Connection conn, Integer teamId, Integer memberId)
             throws SQLException {
         String sql = "SELECT COUNT(*) FROM team_member " +
                 "WHERE team_id = ? AND member_id = ?";
@@ -171,7 +171,7 @@ public class TeamMemberDAO {
         }
     }
 
-    private int countMembership(Connection conn, String sql, Integer teamId, long memberId)
+    private int countMembership(Connection conn, String sql, Integer teamId, Integer memberId)
             throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, teamId);
@@ -185,11 +185,11 @@ public class TeamMemberDAO {
         }
     }
 
-    // domain.TeamMember 필드 타입(Integer teamId, Long memberId, TeamMemberRole role)에 맞춰 매핑한다.
+    // domain.TeamMember 필드 타입(Integer teamId, Integer memberId, TeamMemberRole role)에 맞춰 매핑한다.
     private TeamMember mapTeamMember(ResultSet rs) throws SQLException {
         return new TeamMember(
                 rs.getInt("team_id"),
-                rs.getLong("member_id"),
+                rs.getInt("member_id"),
                 TeamMemberRole.valueOf(rs.getString("role")),
                 readDateTime(rs, "joined_at"));
     }
@@ -200,7 +200,7 @@ public class TeamMemberDAO {
     }
 
     // 구성원이면 소속 정보를, 아니면(또는 DB 오류면) Optional.empty() 를 반환한다.
-    public Optional<TeamMember> findByTeamIdAndMemberId(Integer teamId, long memberId) {
+    public Optional<TeamMember> findByTeamIdAndMemberId(Integer teamId, Integer memberId) {
         JDBCUtil jdbcUtil = new JDBCUtil();   // 메서드마다 새로 만든다 (싱글톤 DAO 필드에 두지 않는다)
         String sql = "SELECT team_id, member_id, role, joined_at " +
                 "FROM team_member WHERE team_id = ? AND member_id = ?";
