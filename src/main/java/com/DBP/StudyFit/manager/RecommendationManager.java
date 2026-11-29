@@ -17,6 +17,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class RecommendationManager {
@@ -60,6 +61,27 @@ public class RecommendationManager {
             }
             return new Page(completedStudyType(profile), recommendation, teams);
         }
+    }
+
+    public Optional<RecommendationTeamRow> getMatchResult(int memberId, int recommendationId,
+                                                          int teamId) throws SQLException {
+        try (Connection connection = jdbc.getConnection()) {
+            return getMatchResult(connection, memberId, recommendationId, teamId);
+        }
+    }
+
+    Optional<RecommendationTeamRow> getMatchResult(Connection connection, int memberId,
+                                                  int recommendationId, int teamId) throws SQLException {
+        if (!recommendationDAO.existsByIdAndMemberId(connection, recommendationId, memberId)) {
+            return Optional.empty();
+        }
+
+        Optional<RecommendationTeamRow> team = matchResultDAO.findById(connection, recommendationId, teamId);
+        if (team.isPresent()) {
+            team.get().getResult().setCriterionScores(
+                    criterionScoreDAO.findByMatchResult(connection, recommendationId, teamId));
+        }
+        return team;
     }
 
     public Outcome recommendTeams(int memberId) throws SQLException {
