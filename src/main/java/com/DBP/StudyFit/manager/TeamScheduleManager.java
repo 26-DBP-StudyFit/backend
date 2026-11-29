@@ -31,7 +31,7 @@ public class TeamScheduleManager {
         this.teamMemberDAO = teamMemberDAO;
     }
 
-    public List<TeamSchedule> getSchedules(int teamId, long memberId) {
+    public List<TeamSchedule> getSchedules(int teamId, Integer memberId) {
         requireMember(teamId, memberId);
 
         LocalDateTime now = LocalDateTime.now();
@@ -48,7 +48,7 @@ public class TeamScheduleManager {
         return teamMemberDAO.isLeader(teamId, memberId);
     }
 
-    public Integer createSchedule(TeamSchedule schedule, long memberId) {
+    public Integer createSchedule(TeamSchedule schedule, Integer memberId) {
         if (schedule == null || schedule.getTeam() == null) {
             throw new IllegalArgumentException("팀 정보가 없습니다.");
         }
@@ -66,7 +66,7 @@ public class TeamScheduleManager {
         return dto.getTeamScheduleId();
     }
 
-    private TeamMember requireMember(int teamId, long memberId) {
+    private TeamMember requireMember(int teamId, Integer memberId) {
         // 주의: TeamMemberDAO의 이 메서드는 DB 오류가 나도 Optional.empty()를 반환한다.
         return teamMemberDAO.findByTeamIdAndMemberId(teamId, memberId)
                 .orElseThrow(() -> new SecurityException("해당 팀의 팀원이 아닙니다."));

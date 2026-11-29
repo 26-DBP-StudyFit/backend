@@ -28,7 +28,7 @@ public class AvailabilityDAO {
      * 해당 팀에서 해당 회원이 등록한 활동 가능 시간을 조회한다. 정렬은 하지 않는다.
      * 등록 내역이 없으면 빈 리스트, DB 오류가 나면 null 을 반환한다.
      */
-    public List<Availability> findByTeamAndUser(long teamId, long userId) {
+    public List<Availability> findByTeamAndUser(Integer teamId, Integer userId) {
         JDBCUtil jdbcUtil = new JDBCUtil();
         StringBuffer query = new StringBuffer();
         query.append("SELECT a.availability_id, a.day_of_week, a.start_minute, a.end_minute ");
@@ -43,10 +43,10 @@ public class AvailabilityDAO {
                 return null;
             }
             List<Availability> result = new ArrayList<>();
-            TeamMember member = new TeamMember((int) teamId, userId, null, null);
+            TeamMember member = new TeamMember(teamId, userId, null, null);
             while (rs.next()) {
                 result.add(new Availability(
-                        rs.getLong("availability_id"),
+                        rs.getInt("availability_id"),
                         member,
                         DayOfWeek.of(rs.getInt("day_of_week")),
                         toLocalTime(rs.getInt("start_minute")),
@@ -78,9 +78,9 @@ public class AvailabilityDAO {
             }
             List<Availability> result = new ArrayList<>();
             while (rs.next()) {
-                TeamMember member = new TeamMember((int) teamId, rs.getLong("member_id"), null, null);
+                TeamMember member = new TeamMember((int) teamId, rs.getInt("member_id"), null, null);
                 result.add(new Availability(
-                        rs.getLong("availability_id"),
+                        rs.getInt("availability_id"),
                         member,
                         DayOfWeek.of(rs.getInt("day_of_week")),
                         toLocalTime(rs.getInt("start_minute")),

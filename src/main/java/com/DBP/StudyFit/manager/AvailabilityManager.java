@@ -57,7 +57,7 @@ public class AvailabilityManager {
      *
      * @throws IllegalStateException DAO 가 DB 오류로 null 을 돌려준 경우
      */
-    public AvailabilityForm getAvailability(Integer teamId, long userId) {
+    public AvailabilityForm getAvailability(Integer teamId, Integer userId) {
         List<Availability> saved = availabilityDAO.findByTeamAndUser(teamId, userId);
         if (saved == null) {
             throw new IllegalStateException("활동 가능 시간 조회에 실패했습니다.");
@@ -84,7 +84,7 @@ public class AvailabilityManager {
      * @return 입력 오류 맵. 비어 있으면 저장 성공. 오류가 있으면 DAO 를 호출하지 않았다.
      * @throws IllegalStateException DAO 가 저장 실패(false)를 돌려준 경우 (이미 롤백된 상태)
      */
-    public Map<String, String> saveAvailability(Integer teamId, long userId, List<AvailabilityInput> inputs) {
+    public Map<String, String> saveAvailability(Integer teamId, Integer userId, List<AvailabilityInput> inputs) {
         Map<String, String> errors = new LinkedHashMap<>();
         List<Availability> slots = validateAndConvert(inputs, errors);
         if (!errors.isEmpty()) {
@@ -122,7 +122,7 @@ public class AvailabilityManager {
         }
 
         // 팀원별 가능 시간 (등록하지 않은 팀원은 키가 없다)
-        Map<Long, List<CommonTimeSlot>> slotsByMember = new LinkedHashMap<>();
+        Map<Integer, List<CommonTimeSlot>> slotsByMember = new LinkedHashMap<>();
         for (Availability a : saved) {
             slotsByMember
                     .computeIfAbsent(a.getTeamMember().getMemberId(), k -> new ArrayList<>())

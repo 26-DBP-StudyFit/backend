@@ -85,7 +85,7 @@ public class AttendanceDAO {
         try {
             for (Attendance attendance : attendances) {
                 Integer scheduleId = attendance.getSchedule().getTeamScheduleId();
-                Long memberId = attendance.getMember().getMemberId();
+                Integer memberId = attendance.getMember().getMemberId();
                 String statusCode = attendance.getStatus().getCode();
                 Timestamp recordedAt = Timestamp.valueOf(attendance.getRecordedAt());
 
@@ -139,7 +139,7 @@ public class AttendanceDAO {
         Attendance attendance = new Attendance();
         attendance.setAttendanceId(rs.getInt("attendance_id"));
         attendance.setSchedule(schedule);
-        attendance.setMember(new TeamMember(teamId, rs.getLong("member_id"), null, null));
+        attendance.setMember(new TeamMember(teamId, rs.getInt("member_id"), null, null));
         attendance.setStatus(AttendanceStatus.fromCode(rs.getString("attendance_status")));
         attendance.setRecordedAt(rs.getTimestamp("recorded_at").toLocalDateTime());
         return attendance;
