@@ -23,7 +23,7 @@ public class TeamScheduleController {
 
     // 로그인 시 세션에 저장하는 User 객체의 이름 / 로그인 화면 주소
     private static final String SESSION_USER = "loginUser";
-    private static final String LOGIN_REDIRECT = "redirect:/login";
+    private static final String LOGIN_REDIRECT = "redirect:/user/login";
 
     private final TeamScheduleManager teamScheduleManager;
 
