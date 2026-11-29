@@ -80,7 +80,7 @@ public class MatchingManager {
     }
 
     private TeamProfileSnapshot createSnapshot(int teamId, int userId) {
-        List<Long> memberIds = teamManager.findMembers(teamId).stream()
+        List<Integer> memberIds = teamManager.findMembers(teamId).stream()
                 .map(TeamMember::getMemberId)
                 .filter(memberId -> memberId != userId)
                 .distinct()

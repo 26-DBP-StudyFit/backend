@@ -24,7 +24,7 @@
     </select>
 
     <insert id="insert" parameterType="com.DBP.StudyFit.dto.ScheduleDTO">
-        <selectKey keyProperty="scheduleId" resultType="long" order="BEFORE">
+        <selectKey keyProperty="scheduleId" resultType="Integer" order="BEFORE">
             SELECT SEQ_TEAM_SCHEDULE.NEXTVAL FROM DUAL
         </selectKey>
         INSERT INTO TEAM_SCHEDULE (SCHEDULE_ID, TEAM_ID, TITLE, START_AT, END_AT, LOCATION,
@@ -33,13 +33,6 @@
         #{location, jdbcType=VARCHAR}, #{scheduleType},
         #{recurrenceRule, jdbcType=VARCHAR})
     </insert>
-
-    <select id="findById" resultMap="scheduleResultMap">
-        SELECT SCHEDULE_ID, TEAM_ID, TITLE, START_AT, END_AT, LOCATION,
-               SCHEDULE_TYPE, RECURRENCE_RULE, CREATED_AT
-        FROM TEAM_SCHEDULE
-        WHERE SCHEDULE_ID = #{teamScheduleId}
-    </select>
 
     <select id="findById" resultMap="scheduleResultMap">
         SELECT SCHEDULE_ID, TEAM_ID, TITLE, START_AT, END_AT, LOCATION,

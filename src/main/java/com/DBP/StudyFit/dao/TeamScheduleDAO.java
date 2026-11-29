@@ -11,7 +11,7 @@ import java.util.List;
 public interface TeamScheduleDAO {
 
     /** 팀의 전체 일정을 시작 시각 순으로 조회 */
-    List<ScheduleDTO> findByTeamId(@Param("teamId") Long teamId);
+    List<ScheduleDTO> findByTeamId(@Param("teamId") Integer teamId);
 
     /** 일정 등록. scheduleId는 시퀀스(SEQ_SCHEDULE)로 채워져 dto에 반환된다. */
     int insert(ScheduleDTO schedule);
