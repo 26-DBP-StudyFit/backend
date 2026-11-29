@@ -3,7 +3,6 @@ package com.DBP.StudyFit.controller;
 import com.DBP.StudyFit.domain.User;
 import com.DBP.StudyFit.exception.NotTeamLeaderException;
 import com.DBP.StudyFit.manager.JoinApplicationManager;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -22,22 +21,24 @@ public class JoinApplicationController {
 
 
     // 팀 가입 신청
-    @ResponseBody
     @PostMapping("/teams/{teamId}/applications")
-    public ResponseEntity<String> createApplication(@PathVariable int teamId,
-                                                    @SessionAttribute(name = SESSION_USER, required = false) User user) {
+    public String createApplication(@PathVariable int teamId,
+                                                    @SessionAttribute(name = SESSION_USER, required = false) User user,
+                                    RedirectAttributes ra) {
         if (user == null) {
-            return ResponseEntity.status(401).body("로그인이 필요합니다.");
+            return "redirect:/user/login";
         }
 
         try {
             joinApplicationManager.createApplication(teamId, user.getUserId());
-            return ResponseEntity.ok("가입 신청 완료");
+            ra.addFlashAttribute("message", "가입 신청이 완료되었습니다.");
         } catch (IllegalStateException e) {
-            return ResponseEntity.status(409).body(e.getMessage());
+            ra.addFlashAttribute("errorMessage", e.getMessage());
         } catch (RuntimeException e) {
-            return ResponseEntity.internalServerError().body(e.getMessage());
+            ra.addFlashAttribute("errorMessage", "처리 중 오류가 발생했습니다.");
         }
+
+        return "redirect:/teams/" + teamId;
     }
 
 
