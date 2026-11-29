@@ -12,6 +12,22 @@ import java.util.Optional;
 
 @Repository
 public class RecommendationDAO {
+    public boolean existsByIdAndMemberId(Connection connection, int recommendationId, int memberId)
+            throws SQLException {
+        String sql = """
+                SELECT recommendation_id
+                FROM recommendation
+                WHERE recommendation_id = ? AND member_id = ?
+                """;
+        JDBCUtil jdbc = new JDBCUtil();
+        jdbc.setSqlAndParameters(sql, new Object[] {recommendationId, memberId});
+
+        try (PreparedStatement statement = jdbc.prepareStatement(connection);
+             ResultSet rows = statement.executeQuery()) {
+            return rows.next();
+        }
+    }
+
     public Optional<Recommendation> findLatestByMemberId(Connection connection, int memberId)
             throws SQLException {
         String sql = """
