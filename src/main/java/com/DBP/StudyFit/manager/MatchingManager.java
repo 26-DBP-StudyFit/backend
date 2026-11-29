@@ -2,6 +2,8 @@ package com.DBP.StudyFit.manager;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -50,9 +52,29 @@ public class MatchingManager {
     }
 
     public MatchEvaluation calculateMatch(int userId, Team team) {
-        int teamId = team.getTeamId();
         StudyProfile profile = studyProfileManager.findProfile(userId);
-        TeamProfileSnapshot snapshot = createSnapshot(teamId, userId);
+        return evaluate(profile, team, createSnapshot(team.getTeamId(), userId));
+    }
+
+    MatchEvaluation calculateMatch(Connection connection, StudyProfile profile, Team team)
+            throws SQLException {
+        int teamId = team.getTeamId();
+        List<Integer> memberIds = otherMemberIds(
+                teamManager.findMembers(connection, teamId), profile.getUserId());
+        List<StudyProfile> profiles = new ArrayList<>();
+        for (int memberId : memberIds) {
+            StudyProfile memberProfile = studyProfileManager.findProfile(connection, memberId);
+            if (memberProfile != null) {
+                profiles.add(memberProfile);
+            }
+        }
+        TeamProfileSnapshot snapshot = TeamProfileSnapshot.fromProfiles(
+                teamId, memberIds.size(), profiles);
+        return evaluate(profile, team, snapshot);
+    }
+
+    private MatchEvaluation evaluate(StudyProfile profile, Team team, TeamProfileSnapshot snapshot) {
+        int teamId = team.getTeamId();
         List<ProfileComparison> comparisons = new ArrayList<>();
         List<CriterionScore> criterionScores = new ArrayList<>();
         BigDecimal weightedSum = BigDecimal.ZERO;
@@ -80,18 +102,22 @@ public class MatchingManager {
     }
 
     private TeamProfileSnapshot createSnapshot(int teamId, int userId) {
-        List<Integer> memberIds = teamManager.findMembers(teamId).stream()
-                .map(TeamMember::getMemberId)
-                .filter(memberId -> memberId != userId)
-                .distinct()
-                .toList();
+        List<Integer> memberIds = otherMemberIds(teamManager.findMembers(teamId), userId);
 
         List<StudyProfile> profiles = memberIds.stream()
-                .map(memberId -> studyProfileManager.findProfile(Math.toIntExact(memberId)))
+                .map(studyProfileManager::findProfile)
                 .filter(Objects::nonNull)
                 .toList();
 
         return TeamProfileSnapshot.fromProfiles(teamId, memberIds.size(), profiles);
+    }
+
+    private List<Integer> otherMemberIds(List<TeamMember> members, int userId) {
+        return members.stream()
+                .map(TeamMember::getMemberId)
+                .filter(memberId -> memberId != userId)
+                .distinct()
+                .toList();
     }
 
     private ProfileComparison compareProfile(

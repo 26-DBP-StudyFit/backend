@@ -1,5 +1,6 @@
 package com.DBP.StudyFit.manager;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 
 import org.springframework.stereotype.Service;
@@ -75,6 +76,10 @@ public class StudyProfileManager {
          * 설문을 아직 하지 않았으면 null을 반환함
          */
         return profileDAO.findProfileByUserId(userId);
+    }
+
+    public StudyProfile findProfile(Connection connection, int userId) throws SQLException {
+        return profileDAO.findProfileByUserId(connection, userId);
     }
 
     public boolean hasProfile(int userId) {

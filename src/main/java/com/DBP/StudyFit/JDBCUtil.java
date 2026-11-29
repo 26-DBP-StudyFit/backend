@@ -15,35 +15,27 @@ public class JDBCUtil {
     private PreparedStatement pstmt = null; // PreparedStatement 객체 참조
     private CallableStatement cstmt = null;
     private ResultSet rs = null; // ResultSet 객체 참조
-    private static Properties prop = new Properties();
-
-    { // static initializer
-// property 파일에 저장된 DB 접속 정보를 Properties 객체로 읽어 들임 (예외 처리 생략)
-        InputStream input
-                = getClass().getResourceAsStream("/dbinfo.properties"); // DB 접속 정보 설정 파일
-        try {
-            prop.load(input);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+    private static synchronized void initJDBCUtil() {
+        if (ds != null) {
+            return;
         }
-    }
 
-    private static void initJDBCUtil() {
-        String username = System.getenv("DB_USERNAME");
-        String password = System.getenv("DB_PASSWORD");
-        // DBCP 초기화
-        try {
-            if (ds == null) { // DBCP DataSource 생성 및 설정
-                BasicDataSource bds = new BasicDataSource();
-                bds.setDriverClassName(prop.getProperty("db.driver"));
-                bds.setUrl(prop.getProperty("db.url"));
-                bds.setUsername(username);
-                bds.setPassword(password);
-                ds = bds;
+        Properties properties = new Properties();
+        try (InputStream input = JDBCUtil.class.getResourceAsStream("/dbinfo.properties")) {
+            if (input == null) {
+                throw new IllegalStateException("dbinfo.properties를 찾을 수 없습니다.");
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
+            properties.load(input);
+        } catch (IOException ex) {
+            throw new IllegalStateException("DB 설정을 읽을 수 없습니다.", ex);
         }
+
+        BasicDataSource dataSource = new BasicDataSource();
+        dataSource.setDriverClassName(properties.getProperty("db.driver"));
+        dataSource.setUrl(properties.getProperty("db.url"));
+        dataSource.setUsername(System.getenv("DB_USERNAME"));
+        dataSource.setPassword(System.getenv("DB_PASSWORD"));
+        ds = dataSource;
     }
 
     // 여러 DAO 작업을 한 트랜잭션으로 묶을 때 사용
@@ -65,6 +57,27 @@ public class JDBCUtil {
     public void setSqlAndParameters(String sql, Object[] params) { // SQL문 및 매개변수 저장
         this.sql = sql;
         this.parameters = params;
+    }
+
+    /** 전달받은 연결에서만 문장을 준비한다. 문장과 연결의 수명은 호출자가 관리한다. */
+    public PreparedStatement prepareStatement(Connection connection, String... generatedColumns)
+            throws SQLException {
+        PreparedStatement statement = generatedColumns.length == 0
+                ? connection.prepareStatement(sql)
+                : connection.prepareStatement(sql, generatedColumns);
+        try {
+            for (int index = 0; index < getParameterSize(); index++) {
+                statement.setObject(index + 1, parameters[index]);
+            }
+            return statement;
+        } catch (SQLException | RuntimeException failure) {
+            try {
+                statement.close();
+            } catch (SQLException closeFailure) {
+                failure.addSuppressed(closeFailure);
+            }
+            throw failure;
+        }
     }
 
     private int getParameterSize() { // 매개변수의 개수를 반환

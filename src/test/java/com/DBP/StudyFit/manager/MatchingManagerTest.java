@@ -2,13 +2,18 @@ package com.DBP.StudyFit.manager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
@@ -138,7 +143,20 @@ class MatchingManagerTest {
         assertTrue(comparison(result, MatchCriterion.STUDY_TIME).getTeamValues().isEmpty());
     }
 
-    private static TeamMember member(long userId) {
+    @Test
+    void recommendationMatchingPropagatesTeamProfileReadFailure() throws SQLException {
+        Connection connection = mock(Connection.class);
+        StudyProfile profile = new StudyProfile(USER_ID, "M", "O", "P", "L", "H", "T");
+        SQLException failure = new SQLException("team profile read failed");
+        when(teams.findMembers(connection, TEAM_ID)).thenReturn(List.of(member(2)));
+        when(profiles.findProfile(connection, 2)).thenThrow(failure);
+
+        assertSame(failure, assertThrows(SQLException.class,
+                () -> manager.calculateMatch(connection, profile, team)));
+        verify(profiles, never()).findProfile(USER_ID);
+    }
+
+    private static TeamMember member(int userId) {
         return new TeamMember(TEAM_ID, userId, TeamMemberRole.MEMBER, null);
     }
 

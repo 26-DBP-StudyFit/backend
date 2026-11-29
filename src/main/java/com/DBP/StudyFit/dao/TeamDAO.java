@@ -38,6 +38,13 @@ public class TeamDAO {
     }
 
     private Team map(ResultSet rs) throws SQLException {
+        Team team = mapRecruitment(rs);
+        team.setDescription(rs.getString("description"));
+        team.setTemperature(rs.getLong("temperature"));
+        return team;
+    }
+
+    private Team mapRecruitment(ResultSet rs) throws SQLException {
         Team team = new Team();
         team.setTeamId(rs.getInt("team_id"));
         team.setTitle(rs.getString("title"));
@@ -50,9 +57,6 @@ public class TeamDAO {
 
         Timestamp createdAt = rs.getTimestamp("created_at");
         team.setCreatedAt(createdAt == null ? null : createdAt.toLocalDateTime());
-        team.setDescription(rs.getString("description"));
-        team.setTemperature(rs.getLong("temperature"));
-
         return team;
     }
 
@@ -160,6 +164,33 @@ public class TeamDAO {
             jdbcUtil.close();
         }
         return null;
+    }
+
+    public List<Team> findRecommendationCandidates(Connection connection, int memberId)
+            throws SQLException {
+        String sql = """
+                SELECT t.team_id, t.title, t.study_category, t.recruit_count, t.region_code,
+                       t.preferred_days, t.preferred_start_time, t.preferred_end_time, t.created_at
+                FROM team t
+                WHERE t.recruit_count > (
+                    SELECT COUNT(*) FROM team_member tm WHERE tm.team_id = t.team_id
+                )
+                  AND NOT EXISTS (
+                    SELECT 1 FROM team_member tm
+                    WHERE tm.team_id = t.team_id AND tm.member_id = ?
+                  )
+                """;
+
+        List<Team> teams = new ArrayList<>();
+        JDBCUtil jdbc = new JDBCUtil();
+        jdbc.setSqlAndParameters(sql, new Object[] {memberId});
+        try (PreparedStatement statement = jdbc.prepareStatement(connection);
+             ResultSet rows = statement.executeQuery()) {
+            while (rows.next()) {
+                teams.add(mapRecruitment(rows));
+            }
+        }
+        return teams;
     }
 
     // 수정

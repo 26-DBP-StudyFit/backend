@@ -11,7 +11,7 @@ import java.util.List;
 public class Recommendation {
     private int recommendationId;
     private LocalDateTime createdAt;
-    private long memberId;
+    private int memberId;
     private List<MatchResult> matchResults;
 
     public Recommendation() {
@@ -19,7 +19,7 @@ public class Recommendation {
     }
 
     public Recommendation(int recommendationId, LocalDateTime createdAt,
-                          long memberId) {
+                          int memberId) {
         this.recommendationId = recommendationId;
         this.createdAt = createdAt;
         this.memberId = memberId;
@@ -42,11 +42,11 @@ public class Recommendation {
         this.createdAt = createdAt;
     }
 
-    public long getMemberId() {
+    public int getMemberId() {
         return memberId;
     }
 
-    public void setMemberId(long memberId) {
+    public void setMemberId(int memberId) {
         this.memberId = memberId;
     }
 
