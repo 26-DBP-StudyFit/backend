@@ -4,7 +4,7 @@
 <mapper namespace="com.DBP.StudyFit.dao.TeamScheduleDAO">
 
     <resultMap id="scheduleResultMap" type="com.DBP.StudyFit.dto.ScheduleDTO">
-        <id     property="scheduleId"     column="SCHEDULE_ID"/>
+        <id     property="teamScheduleId"     column="SCHEDULE_ID"/>
         <result property="teamId"         column="TEAM_ID"/>
         <result property="title"          column="TITLE"/>
         <result property="startAt"        column="START_AT"/>
@@ -24,12 +24,12 @@
     </select>
 
     <insert id="insert" parameterType="com.DBP.StudyFit.dto.ScheduleDTO">
-        <selectKey keyProperty="scheduleId" resultType="Integer" order="BEFORE">
+        <selectKey keyProperty="teamScheduleId" resultType="Integer" order="BEFORE">
             SELECT SEQ_TEAM_SCHEDULE.NEXTVAL FROM DUAL
         </selectKey>
         INSERT INTO TEAM_SCHEDULE (SCHEDULE_ID, TEAM_ID, TITLE, START_AT, END_AT, LOCATION,
         SCHEDULE_TYPE, RECURRENCE_RULE)
-        VALUES (#{scheduleId}, #{teamId}, #{title}, #{startAt}, #{endAt},
+        VALUES (#{teamScheduleId}, #{teamId}, #{title}, #{startAt}, #{endAt},
         #{location, jdbcType=VARCHAR}, #{scheduleType},
         #{recurrenceRule, jdbcType=VARCHAR})
     </insert>
