@@ -15,6 +15,7 @@ import com.DBP.StudyFit.dto.ApplicationDetailDTO;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class JoinApplicationManager {
@@ -125,10 +126,20 @@ public class JoinApplicationManager {
         if (application == null || application.getTeamId() != teamId)
             throw new IllegalStateException("존재하지 않는 신청입니다.");
 
-        if (!teamMemberDAO.isLeader(teamId, userId))
-            throw new NotTeamLeaderException("팀장만 가입 신청을 확인·처리할 수 있습니다.");
-
+        requireTeamLeader(teamId, userId);
         return application;
+    }
+
+    public Optional<JoinApplication> getPendingCandidateApplication(
+            int teamId, int candidateId, int leaderId) {
+        requireTeamLeader(teamId, leaderId);
+        return joinApplicationDAO.findPendingCandidateApplication(teamId, candidateId);
+    }
+
+    private void requireTeamLeader(int teamId, int userId) {
+        if (!teamMemberDAO.isLeader(teamId, userId)) {
+            throw new NotTeamLeaderException("팀장만 가입 신청을 확인·처리할 수 있습니다.");
+        }
     }
 
     // 내 가입 신청 결과 조회 (신청자)

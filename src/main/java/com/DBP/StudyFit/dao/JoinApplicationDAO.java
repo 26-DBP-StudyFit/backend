@@ -3,6 +3,7 @@ package com.DBP.StudyFit.dao;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.DBP.StudyFit.domain.JoinApplication;
 import com.DBP.StudyFit.JDBCUtil;
@@ -89,6 +90,29 @@ public class JoinApplicationDAO {
         }
 
         return null;
+    }
+
+    public Optional<JoinApplication> findPendingCandidateApplication(int teamId, int candidateId) {
+        String sql = """
+                SELECT application_id, team_id, member_id, status, created_at, processed_at
+                FROM join_application
+                WHERE team_id = ? AND member_id = ? AND status = ?
+                ORDER BY created_at DESC NULLS LAST, application_id DESC
+                """;
+
+        try (Connection connection = new JDBCUtil().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, teamId);
+            statement.setInt(2, candidateId);
+            statement.setString(3, JoinApplicationStatus.PENDING.getCode());
+            statement.setMaxRows(1);
+
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? Optional.of(map(result)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("후보의 가입 신청 조회 중 오류가 발생했습니다.", e);
+        }
     }
 
     // 특정 팀에 들어온 가입 신청 목록 조회

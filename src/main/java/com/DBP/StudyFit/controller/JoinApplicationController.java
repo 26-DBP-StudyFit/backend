@@ -1,8 +1,10 @@
 package com.DBP.StudyFit.controller;
 
+import com.DBP.StudyFit.domain.JoinApplication;
 import com.DBP.StudyFit.domain.User;
 import com.DBP.StudyFit.dto.ApplicationDetailDTO;
 import com.DBP.StudyFit.exception.NotTeamLeaderException;
+import com.DBP.StudyFit.manager.CandidateMatchManager;
 import com.DBP.StudyFit.manager.JoinApplicationManager;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,11 +17,14 @@ import java.util.List;
 public class JoinApplicationController {
 
     private final JoinApplicationManager joinApplicationManager;
+    private final CandidateMatchManager candidateMatchManager;
 
     private static final String SESSION_USER = "loginUser";
 
-    public JoinApplicationController(JoinApplicationManager joinApplicationManager) {
+    public JoinApplicationController(JoinApplicationManager joinApplicationManager,
+                                     CandidateMatchManager candidateMatchManager) {
         this.joinApplicationManager = joinApplicationManager;
+        this.candidateMatchManager = candidateMatchManager;
     }
 
 
@@ -117,18 +122,23 @@ public class JoinApplicationController {
 
     // 신청 상세 조회 (팀장이 신청을 확인할 때)
     @GetMapping("/teams/{teamId}/applications/{applicationId}")
-    public String showApplicationDetail(@PathVariable int teamId, @PathVariable int applicationId,
-                                        @SessionAttribute(name = SESSION_USER, required = false) User user,
-                                        Model model) {
-        if (user == null) return "redirect:/user/login";
+    public String showApplicationDetail(
+            @PathVariable("teamId") int teamId,
+            @PathVariable("applicationId") int applicationId,
+            @SessionAttribute(name = SESSION_USER, required = false) User user,
+            Model model) {
+        if (user == null) {
+            return "redirect:/user/login";
+        }
 
+        JoinApplication application;
         try {
-            model.addAttribute("application",
-                    joinApplicationManager.getApplicationDetail(teamId, applicationId, user.getUserId()));
+            application = joinApplicationManager.getApplicationDetail(teamId, applicationId, user.getUserId());
         } catch (NotTeamLeaderException | IllegalStateException e) {
             return "redirect:/teams/" + teamId;
         }
 
+        model.addAttribute("application", candidateMatchManager.describeApplication(application));
         return "team/applicationDetail";
     }
 
