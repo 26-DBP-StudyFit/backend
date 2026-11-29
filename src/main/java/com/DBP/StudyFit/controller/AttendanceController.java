@@ -90,7 +90,7 @@ public class AttendanceController {
     public String save(@RequestParam Integer scheduleId,
                        @ModelAttribute("form") AttendanceForm form,
                        @SessionAttribute(name = SESSION_USER, required = false) User user,
-                       Modelgit model, RedirectAttributes redirectAttributes) {
+                       Model model, RedirectAttributes redirectAttributes) {
         if (user == null) {
             return LOGIN_REDIRECT;
         }
