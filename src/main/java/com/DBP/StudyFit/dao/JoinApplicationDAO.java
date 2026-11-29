@@ -8,6 +8,7 @@ import com.DBP.StudyFit.domain.JoinApplication;
 import com.DBP.StudyFit.JDBCUtil;
 import com.DBP.StudyFit.domain.JoinApplicationStatus;
 import com.DBP.StudyFit.domain.StudyType;
+import com.DBP.StudyFit.dto.ApplicationDetailDTO;
 import com.DBP.StudyFit.dto.ApplicationListDTO;
 import org.springframework.stereotype.Repository;
 
@@ -339,5 +340,48 @@ public class JoinApplicationDAO {
             jdbcUtil.close();
         }
         return null;
+    }
+
+    // 특정 회원이 보낸 가입 신청 목록 조회 -> DTO 반환
+    // 승인, 거절, 대기 전부 자신이 신청한 것만 확인 가능
+    public List<ApplicationDetailDTO> findMyApplicationsWithTeam(int applicantId) {
+        JDBCUtil jdbcUtil = new JDBCUtil();
+
+        StringBuffer query = new StringBuffer();
+        query.append("SELECT ja.application_id, ja.team_id, ja.member_id, ");
+        query.append("ja.status, ja.created_at, ja.processed_at, t.title ");
+        query.append("FROM join_application ja ");
+        query.append("JOIN team t ON ja.team_id = t.team_id ");
+        query.append("WHERE ja.member_id = ? ");
+        query.append("ORDER BY ja.created_at DESC");
+
+        jdbcUtil.setSqlAndParameters(query.toString(), new Object[] {applicantId});
+
+        try {
+            ResultSet rs = jdbcUtil.executeQuery();
+            List<ApplicationDetailDTO> list = new ArrayList<>();
+
+            while (rs.next()) {
+                ApplicationDetailDTO dto = new ApplicationDetailDTO();
+                dto.setApplicationId(rs.getInt("application_id"));
+                dto.setTeamId(rs.getInt("team_id"));
+                dto.setUserId(rs.getInt("member_id"));
+                dto.setTeamTitle(rs.getString("title"));
+                dto.setStatus(JoinApplicationStatus.fromCode(rs.getString("status")));
+
+                Timestamp createdTs = rs.getTimestamp("created_at");
+                if (createdTs != null) dto.setCreatedAt(createdTs.toLocalDateTime());
+                Timestamp processedTs = rs.getTimestamp("processed_at");
+                if (processedTs != null) dto.setProcessedAt(processedTs.toLocalDateTime());
+
+                list.add(dto);
+            }
+            return list;
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        } finally {
+            jdbcUtil.close();
+        }
+        return null;   // DB 오류 시 null
     }
 }
