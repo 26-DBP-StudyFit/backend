@@ -111,7 +111,8 @@ public class UserManager {
         /* 비밀번호 확인 후, 한 트랜잭션으로
          *  1) 처리 전(P) 가입 신청을 모두 거절(R) → 탈퇴 회원이 나중에 승인되어 팀원이 되는 것을 막음
          *  2) status를 'W'로 변경 (비활성화)
-         * 하나라도 실패하면 둘 다 rollback 한다.
+         * 하나라도 실패하면(SQLException, RuntimeException 모두) 둘 다 rollback 한다.
+         * 바뀐 회원이 0명이면 이미 탈퇴했거나 없는 회원 → IllegalStateException
          */
         checkPassword(userId, password);
 
@@ -122,12 +123,12 @@ public class UserManager {
 
                 int result = userDAO.withdraw(conn, userId);
                 if (result == 0) {
-                    throw new SQLException("회원 탈퇴 처리 중 오류가 발생했습니다.");
+                    throw new IllegalStateException("이미 탈퇴했거나 존재하지 않는 회원입니다.");
                 }
                 conn.commit();   // 둘 다 성공 → 반영
                 return result;
-            } catch (SQLException e) {
-                conn.rollback(); // 하나라도 실패 → 둘 다 취소
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback(); // 어떤 예외든 실패 → 둘 다 취소 (close 시 commit 되는 것 방지)
                 throw e;
             }
         }

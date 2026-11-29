@@ -234,9 +234,10 @@ public class UserDAO {
 
     public int withdraw(Connection conn, int userId) throws SQLException {
         /* 회원 탈퇴 (트랜잭션용): 전달받은 Connection으로 status를 'W'로 변경
+         * 활성(A) 회원만 바꾸므로, 이미 탈퇴했거나 없는 회원이면 0을 반환함
          * commit/rollback은 호출한 Manager가 한다. 수정된 행 수를 반환함
          */
-        String update = "UPDATE member SET status = 'W' WHERE member_id = ?";
+        String update = "UPDATE member SET status = 'W' WHERE member_id = ? AND status = 'A'";
         try (PreparedStatement ps = conn.prepareStatement(update)) {
             ps.setInt(1, userId);
             return ps.executeUpdate();

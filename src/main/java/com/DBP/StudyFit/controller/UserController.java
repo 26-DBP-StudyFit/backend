@@ -235,6 +235,10 @@ public class UserController {
         } catch (UserNotFoundException e) {
             session.invalidate();
             return LOGIN_REDIRECT;
+        } catch (IllegalStateException e) {  // 이미 탈퇴했거나 존재하지 않는 회원
+            session.invalidate();
+            ra.addFlashAttribute("error", e.getMessage());
+            return LOGIN_REDIRECT;
         } catch (SQLException e) {
             ra.addFlashAttribute("error", e.getMessage());
             return MYPAGE_REDIRECT;
