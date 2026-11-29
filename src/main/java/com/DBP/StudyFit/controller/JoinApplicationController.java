@@ -136,12 +136,15 @@ public class JoinApplicationController {
     @GetMapping("/my/applications")
     public String listMyApplications(@SessionAttribute(name = SESSION_USER, required = false) User user,
                                      Model model) {
-        if (user == null) return "redirect:/user/loginForm";
+        if (user == null) return "redirect:/user/login";
 
         try {
             List<ApplicationDetailDTO> applications =
                     joinApplicationManager.getSentApplications(user.getUserId());
             model.addAttribute("applications", applications);
+
+            if (applications.isEmpty())
+                model.addAttribute("message", "신청 내역이 없습니다.");
         } catch (IllegalStateException e) {
             model.addAttribute("errorMessage", e.getMessage());
         }
