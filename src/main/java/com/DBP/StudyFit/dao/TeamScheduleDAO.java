@@ -16,6 +16,11 @@ public interface TeamScheduleDAO {
     /** 일정 등록. scheduleId는 시퀀스(SEQ_SCHEDULE)로 채워져 dto에 반환된다. */
     int insert(ScheduleDTO schedule);
 
-    // TeamScheduleDAO
     ScheduleDTO findById(@Param("teamScheduleId") Integer teamScheduleId);
+
+    /** 일정 수정(제목·시간·장소·종류·반복 규칙). 팀 ID는 바꾸지 않는다. 변경된 행 수를 반환 */
+    int update(ScheduleDTO schedule);
+
+    /** 일정 삭제. 삭제된 행 수를 반환 */
+    int delete(@Param("teamScheduleId") Integer teamScheduleId);
 }
