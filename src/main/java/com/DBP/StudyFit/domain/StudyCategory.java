@@ -1,6 +1,6 @@
 package com.DBP.StudyFit.domain;
 
-public enum Study_Category {
+public enum StudyCategory {
     CERTIFICATION,       // 자격증
     JOB_PREPARATION,      // 취업 준비
     COMPETITION,          // 대회 준비

@@ -1,7 +1,7 @@
 package com.DBP.StudyFit.controller;
 
 import com.DBP.StudyFit.domain.User;
-import com.DBP.StudyFit.dto.ApplicationDetailDto;
+import com.DBP.StudyFit.dto.ReceivedApplicationDetailDto;
 import com.DBP.StudyFit.exception.NotTeamLeaderException;
 import com.DBP.StudyFit.manager.CandidateMatchManager;
 import com.DBP.StudyFit.manager.CandidateMatchManager.MatchPage;
@@ -40,7 +40,7 @@ public class CandidateMatchController {
     }
 
     private ModelAndView matchView(MatchPage page) {
-        ApplicationDetailDto application = page.application();
+        ReceivedApplicationDetailDto application = page.application();
         ModelAndView view = new ModelAndView("team/candidateMatch");
         view.addObject("applicationId", application.getApplicationId());
         view.addObject("candidateId", application.getApplicantId());

@@ -7,7 +7,7 @@ import com.DBP.StudyFit.domain.ProfileComparison;
 import com.DBP.StudyFit.domain.StudyProfile;
 import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.User;
-import com.DBP.StudyFit.dto.ApplicationDetailDto;
+import com.DBP.StudyFit.dto.ReceivedApplicationDetailDto;
 import com.DBP.StudyFit.dto.MatchEvaluation;
 import com.DBP.StudyFit.exception.UserNotFoundException;
 import org.springframework.stereotype.Service;
@@ -46,7 +46,7 @@ public class CandidateMatchManager {
     }
 
     /** B파트에서 팀장 권한과 대상 신청을 확인한 뒤 호출한다. */
-    public ApplicationDetailDto describeApplication(JoinApplication authorizedApplication) {
+    public ReceivedApplicationDetailDto describeApplication(JoinApplication authorizedApplication) {
         return describe(authorizedApplication).application();
     }
 
@@ -78,7 +78,7 @@ public class CandidateMatchManager {
             }
         }
 
-        ApplicationDetailDto detail = new ApplicationDetailDto(
+        ReceivedApplicationDetailDto detail = new ReceivedApplicationDetailDto(
                 application.getApplicationId(),
                 application.getTeamId(),
                 team == null ? null : team.getTitle(),
@@ -103,7 +103,7 @@ public class CandidateMatchManager {
     }
 
     public record MatchPage(
-            ApplicationDetailDto application,
+            ReceivedApplicationDetailDto application,
             Team team,
             MatchResult matchResult,
             Map<String, String> criterionReasons

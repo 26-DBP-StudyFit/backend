@@ -7,7 +7,7 @@ import lombok.Value;
 import java.time.LocalDateTime;
 
 @Value
-public class ApplicationDetailDto {
+public class ReceivedApplicationDetailDto {
     int applicationId;
     int teamId;
     String teamTitle;

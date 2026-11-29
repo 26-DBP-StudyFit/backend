@@ -8,7 +8,7 @@ public class Team {
     private int teamId;
     private String title;
     private RegionCode regionCode;
-    private Study_Category studyCategory;
+    private StudyCategory studyCategory;
     private int recruitCount;
     private DayOfWeek studyDay;
     private LocalTime preferredStartTime;
@@ -24,7 +24,7 @@ public class Team {
     // 전체 필드를 받는 생성자
 
 
-    public Team(int teamId, String title, RegionCode regionCode, Study_Category studyCategory,
+    public Team(int teamId, String title, RegionCode regionCode, StudyCategory studyCategory,
                 int recruitCount, DayOfWeek studyDay, LocalTime preferredStartTime, LocalTime preferredEndTime,
                 LocalDateTime createdAt, String description, Long temperature) {
         this.teamId = teamId;
@@ -64,11 +64,11 @@ public class Team {
         this.regionCode = regionCode;
     }
 
-    public Study_Category getStudyCategory() {
+    public StudyCategory getStudyCategory() {
         return studyCategory;
     }
 
-    public void setStudyCategory(Study_Category studyCategory) {
+    public void setStudyCategory(StudyCategory studyCategory) {
         this.studyCategory = studyCategory;
     }
 

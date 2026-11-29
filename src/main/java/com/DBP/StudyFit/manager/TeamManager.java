@@ -34,9 +34,18 @@ public class TeamManager {
         return teamDAO.findTeamById(teamId);
     }
 
+    public List<Team> findRecommendationCandidates(Connection connection, int memberId)
+            throws SQLException {
+        return teamDAO.findRecommendationCandidates(connection, memberId);
+    }
+
+    public List<TeamMember> findMembers(Connection connection, int teamId) throws SQLException {
+        return teamMemberDAO.findMembersByTeamId(connection, teamId);
+    }
+
     public List<TeamMember> findMembers(int teamId) {
         try (Connection connection = new JDBCUtil().getConnection()) {
-            return teamMemberDAO.findMembersByTeamId(connection, teamId);
+            return findMembers(connection, teamId);
         } catch (SQLException e) {
             throw new IllegalStateException("팀원 목록을 조회하지 못했습니다.", e);
         }
