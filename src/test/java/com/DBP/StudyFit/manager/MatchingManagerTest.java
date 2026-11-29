@@ -138,7 +138,7 @@ class MatchingManagerTest {
         assertTrue(comparison(result, MatchCriterion.STUDY_TIME).getTeamValues().isEmpty());
     }
 
-    private static TeamMember member(long userId) {
+    private static TeamMember member(int userId) {
         return new TeamMember(TEAM_ID, userId, TeamMemberRole.MEMBER, null);
     }
 
