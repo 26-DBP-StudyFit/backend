@@ -1,12 +1,15 @@
 package com.DBP.StudyFit.controller;
 
 import com.DBP.StudyFit.domain.User;
+import com.DBP.StudyFit.dto.ApplicationDetailDTO;
 import com.DBP.StudyFit.exception.NotTeamLeaderException;
 import com.DBP.StudyFit.manager.JoinApplicationManager;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 @Controller
 public class JoinApplicationController {
@@ -129,21 +132,19 @@ public class JoinApplicationController {
         return "team/applicationDetail";
     }
 
-    // 내 가입 신청 결과 조회
+    // 내 가입 신청 결과 조회 (신청자)
     @GetMapping("/my/applications")
-    public String myApplications(@SessionAttribute(name = SESSION_USER, required = false) User user,
-                                 Model model) {
-        if (user == null) {
-            return "redirect:/user/login";
-        }
+    public String listMyApplications(@SessionAttribute(name = SESSION_USER, required = false) User user,
+                                     Model model) {
+        if (user == null) return "redirect:/user/loginForm";
 
         try {
-            model.addAttribute("applications",
-                    joinApplicationManager.getMyApplications(user.getUserId()));
+            List<ApplicationDetailDTO> applications =
+                    joinApplicationManager.getMyApplications(user.getUserId());
+            model.addAttribute("applications", applications);
         } catch (IllegalStateException e) {
             model.addAttribute("errorMessage", e.getMessage());
         }
-
         return "my/applicationList";
     }
 }
