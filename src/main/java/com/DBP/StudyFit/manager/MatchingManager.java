@@ -60,10 +60,11 @@ public class MatchingManager {
         for (MatchCriterion criterion : MatchCriterion.values()) {
             ProfileComparison comparison = compareProfile(criterion, profile, team, snapshot);
             comparisons.add(comparison);
-            if (comparison.score() != null) {
+            BigDecimal score = comparison.getScore();
+            if (score != null) {
                 int weight = WEIGHTS.get(criterion);
-                criterionScores.add(new CriterionScore(criterion.name(), 0, teamId, comparison.score()));
-                weightedSum = weightedSum.add(comparison.score().multiply(BigDecimal.valueOf(weight)));
+                criterionScores.add(new CriterionScore(criterion.name(), 0, teamId, score));
+                weightedSum = weightedSum.add(score.multiply(BigDecimal.valueOf(weight)));
                 comparedWeight += weight;
             }
         }
@@ -74,7 +75,7 @@ public class MatchingManager {
         if (comparedWeight > 0) {
             matchResult.setTotalScore(divideScore(weightedSum, comparedWeight));
         }
-        return new MatchEvaluation(matchResult, snapshot, List.copyOf(comparisons));
+        return new MatchEvaluation(matchResult, snapshot, comparisons);
     }
 
     private TeamProfileSnapshot createSnapshot(int teamId, int userId) {
@@ -122,9 +123,28 @@ public class MatchingManager {
         return numerator.divide(BigDecimal.valueOf(denominator), SCORE_SCALE, SCORE_ROUNDING);
     }
 
-    public record MatchEvaluation(
-            MatchResult matchResult,
-            TeamProfileSnapshot teamSnapshot,
-            List<ProfileComparison> comparisons) {
+    public static final class MatchEvaluation {
+        private final MatchResult matchResult;
+        private final TeamProfileSnapshot teamSnapshot;
+        private final List<ProfileComparison> comparisons;
+
+        public MatchEvaluation(MatchResult matchResult, TeamProfileSnapshot teamSnapshot,
+                               List<ProfileComparison> comparisons) {
+            this.matchResult = matchResult;
+            this.teamSnapshot = teamSnapshot;
+            this.comparisons = List.copyOf(comparisons);
+        }
+
+        public MatchResult getMatchResult() {
+            return matchResult;
+        }
+
+        public TeamProfileSnapshot getTeamSnapshot() {
+            return teamSnapshot;
+        }
+
+        public List<ProfileComparison> getComparisons() {
+            return comparisons;
+        }
     }
 }

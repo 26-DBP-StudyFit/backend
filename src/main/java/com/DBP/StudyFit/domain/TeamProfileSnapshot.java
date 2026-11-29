@@ -5,16 +5,36 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public record TeamProfileSnapshot(
-        int teamId,
-        int memberCount,
-        int profiledMemberCount,
-        Map<MatchCriterion, Map<String, Integer>> responseCounts) {
+public final class TeamProfileSnapshot {
+    private final int teamId;
+    private final int memberCount;
+    private final int profiledMemberCount;
+    private final Map<MatchCriterion, Map<String, Integer>> responseCounts;
 
-    public TeamProfileSnapshot {
+    public TeamProfileSnapshot(int teamId, int memberCount, int profiledMemberCount,
+                               Map<MatchCriterion, Map<String, Integer>> responseCounts) {
+        this.teamId = teamId;
+        this.memberCount = memberCount;
+        this.profiledMemberCount = profiledMemberCount;
         Map<MatchCriterion, Map<String, Integer>> copy = new EnumMap<>(MatchCriterion.class);
         responseCounts.forEach((criterion, counts) -> copy.put(criterion, Map.copyOf(counts)));
-        responseCounts = Map.copyOf(copy);
+        this.responseCounts = Map.copyOf(copy);
+    }
+
+    public int getTeamId() {
+        return teamId;
+    }
+
+    public int getMemberCount() {
+        return memberCount;
+    }
+
+    public int getProfiledMemberCount() {
+        return profiledMemberCount;
+    }
+
+    public Map<MatchCriterion, Map<String, Integer>> getResponseCounts() {
+        return responseCounts;
     }
 
     public static TeamProfileSnapshot fromProfiles(

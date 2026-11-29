@@ -50,8 +50,8 @@ class MatchingManagerTest {
                 new StudyProfile(2, "M", "O", "P", "L", "H", "T"),
                 new StudyProfile(2, "N", "X", "F", "H", "L", "A"));
 
-        MatchResult agreement = manager.calculateMatch(USER_ID, TEAM_ID).matchResult();
-        MatchResult disagreement = manager.calculateMatch(USER_ID, team).matchResult();
+        MatchResult agreement = manager.calculateMatch(USER_ID, TEAM_ID).getMatchResult();
+        MatchResult disagreement = manager.calculateMatch(USER_ID, team).getMatchResult();
 
         assertEquals(new BigDecimal("100.00"), agreement.getTotalScore());
         assertEquals(new BigDecimal("0.00"), disagreement.getTotalScore());
@@ -79,21 +79,21 @@ class MatchingManagerTest {
 
         MatchEvaluation result = manager.calculateMatch(USER_ID, TEAM_ID);
 
-        assertEquals(new BigDecimal("69.61"), result.matchResult().getTotalScore());
-        assertEquals(5, result.matchResult().getCriterionScores().size());
-        assertEquals(4, result.teamSnapshot().memberCount());
-        assertEquals(3, result.teamSnapshot().profiledMemberCount());
+        assertEquals(new BigDecimal("69.61"), result.getMatchResult().getTotalScore());
+        assertEquals(5, result.getMatchResult().getCriterionScores().size());
+        assertEquals(4, result.getTeamSnapshot().getMemberCount());
+        assertEquals(3, result.getTeamSnapshot().getProfiledMemberCount());
         assertEquals(Map.of("M", 1, "N", 2),
-                result.teamSnapshot().responsesFor(MatchCriterion.STUDY_TIME));
+                result.getTeamSnapshot().responsesFor(MatchCriterion.STUDY_TIME));
 
         ProfileComparison planning = comparison(result, MatchCriterion.PLANNING_STYLE);
-        assertNull(planning.score());
-        assertEquals(Map.of("P", 2, "F", 1), planning.teamValues());
+        assertNull(planning.getScore());
+        assertEquals(Map.of("P", 2, "F", 1), planning.getTeamValues());
 
         ProfileComparison mode = comparison(result, MatchCriterion.ACTIVITY_MODE);
-        assertEquals(ProfileComparison.Source.TEAM_RECRUITMENT, mode.source());
-        assertEquals(Map.of("X", 1), mode.teamValues());
-        assertEquals(new BigDecimal("100.00"), mode.score());
+        assertEquals(ProfileComparison.Source.TEAM_RECRUITMENT, mode.getSource());
+        assertEquals(Map.of("X", 1), mode.getTeamValues());
+        assertEquals(new BigDecimal("100.00"), mode.getScore());
 
         verify(profiles, times(1)).findProfile(USER_ID);
     }
@@ -111,11 +111,11 @@ class MatchingManagerTest {
         MatchEvaluation result = manager.calculateMatch(USER_ID, TEAM_ID);
 
         ProfileComparison mode = comparison(result, MatchCriterion.ACTIVITY_MODE);
-        assertEquals(ProfileComparison.Source.TEAM_PROFILES, mode.source());
-        assertEquals(Map.of("X", 1, "O", 1), mode.teamValues());
-        assertEquals(new BigDecimal("50.00"), mode.score());
-        assertEquals(new BigDecimal("50.00"), result.matchResult().getTotalScore());
-        assertEquals(1, result.matchResult().getCriterionScores().size());
+        assertEquals(ProfileComparison.Source.TEAM_PROFILES, mode.getSource());
+        assertEquals(Map.of("X", 1, "O", 1), mode.getTeamValues());
+        assertEquals(new BigDecimal("50.00"), mode.getScore());
+        assertEquals(new BigDecimal("50.00"), result.getMatchResult().getTotalScore());
+        assertEquals(1, result.getMatchResult().getCriterionScores().size());
     }
 
     @Test
@@ -130,12 +130,12 @@ class MatchingManagerTest {
 
         MatchEvaluation result = manager.calculateMatch(USER_ID, TEAM_ID);
 
-        assertNull(result.matchResult().getTotalScore());
-        assertTrue(result.matchResult().getCriterionScores().isEmpty());
-        assertEquals(6, result.comparisons().size());
-        assertTrue(result.comparisons().stream().allMatch(item -> item.score() == null));
-        assertEquals("M", comparison(result, MatchCriterion.STUDY_TIME).memberValue());
-        assertTrue(comparison(result, MatchCriterion.STUDY_TIME).teamValues().isEmpty());
+        assertNull(result.getMatchResult().getTotalScore());
+        assertTrue(result.getMatchResult().getCriterionScores().isEmpty());
+        assertEquals(6, result.getComparisons().size());
+        assertTrue(result.getComparisons().stream().allMatch(item -> item.getScore() == null));
+        assertEquals("M", comparison(result, MatchCriterion.STUDY_TIME).getMemberValue());
+        assertTrue(comparison(result, MatchCriterion.STUDY_TIME).getTeamValues().isEmpty());
     }
 
     private static TeamMember member(long userId) {
@@ -143,8 +143,8 @@ class MatchingManagerTest {
     }
 
     private static ProfileComparison comparison(MatchEvaluation result, MatchCriterion criterion) {
-        return result.comparisons().stream()
-                .filter(item -> item.criterion() == criterion)
+        return result.getComparisons().stream()
+                .filter(item -> item.getCriterion() == criterion)
                 .findFirst()
                 .orElseThrow();
     }
