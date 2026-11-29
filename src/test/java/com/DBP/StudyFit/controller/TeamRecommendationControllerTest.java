@@ -5,6 +5,7 @@ import com.DBP.StudyFit.manager.RecommendationManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,7 +51,7 @@ class TeamRecommendationControllerTest {
 
     @Test
     void postUsesSessionMemberAndRedirectsToGet() throws Exception {
-        when(manager.recommendTeams(7)).thenReturn(true);
+        when(manager.recommendTeams(7)).thenReturn(RecommendationManager.Outcome.SAVED);
 
         mvc.perform(post("/recommendations/teams").sessionAttr(UserController.SESSION_USER, user)
                         .param("memberId", "99"))
@@ -58,5 +60,23 @@ class TeamRecommendationControllerTest {
 
         verify(manager).recommendTeams(7);
         verifyNoMoreInteractions(manager);
+    }
+
+    @Test
+    void postWithNoMatchesCarriesNoticeToTheRedirectedGet() throws Exception {
+        when(manager.recommendTeams(7)).thenReturn(RecommendationManager.Outcome.NO_MATCHES);
+        when(manager.latestPage(7)).thenReturn(new RecommendationManager.Page(null, null, List.of()));
+
+        MvcResult redirect = mvc.perform(post("/recommendations/teams")
+                        .sessionAttr(UserController.SESSION_USER, user))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(FORM_PATH))
+                .andExpect(flash().attribute("message", "지금 추천할 수 있는 팀이 없어요."))
+                .andReturn();
+
+        mvc.perform(get(FORM_PATH).sessionAttr(UserController.SESSION_USER, user)
+                        .flashAttrs(redirect.getFlashMap()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("message", "지금 추천할 수 있는 팀이 없어요."));
     }
 }

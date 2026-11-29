@@ -84,7 +84,7 @@ class RecommendationRollbackTest {
             private int insertedId;
 
             @Override
-            public int insert(Connection connection, long ownerId) throws SQLException {
+            public int insert(Connection connection, int ownerId) throws SQLException {
                 insertedId = super.insert(connection, ownerId);
                 return insertedId;
             }

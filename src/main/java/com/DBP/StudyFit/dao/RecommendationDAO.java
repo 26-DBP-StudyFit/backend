@@ -12,7 +12,7 @@ import java.util.Optional;
 
 @Repository
 public class RecommendationDAO {
-    public Optional<Recommendation> findLatestByMemberId(Connection connection, long memberId)
+    public Optional<Recommendation> findLatestByMemberId(Connection connection, int memberId)
             throws SQLException {
         String sql = """
                 SELECT recommendation_id, created_at, member_id
@@ -32,11 +32,11 @@ public class RecommendationDAO {
             return Optional.of(new Recommendation(
                     rows.getInt("recommendation_id"),
                     rows.getTimestamp("created_at").toLocalDateTime(),
-                    rows.getLong("member_id")));
+                    rows.getInt("member_id")));
         }
     }
 
-    public int insert(Connection connection, long memberId) throws SQLException {
+    public int insert(Connection connection, int memberId) throws SQLException {
         String sql = """
                 INSERT INTO recommendation (member_id, created_at)
                 VALUES (?, SYSDATE)

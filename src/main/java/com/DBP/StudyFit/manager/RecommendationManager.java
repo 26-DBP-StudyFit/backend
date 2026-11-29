@@ -62,12 +62,12 @@ public class RecommendationManager {
         }
     }
 
-    public boolean recommendTeams(int memberId) throws SQLException {
+    public Outcome recommendTeams(int memberId) throws SQLException {
         List<MatchResult> ranked = new ArrayList<>();
         try (Connection connection = jdbc.getConnection()) {
             StudyProfile profile = studyProfileManager.findProfile(connection, memberId);
             if (completedStudyType(profile) == null) {
-                return false;
+                return Outcome.SURVEY_REQUIRED;
             }
             for (Team team : teamManager.findRecommendationCandidates(connection, memberId)) {
                 MatchResult result = matchingManager.calculateMatch(connection, profile, team)
@@ -87,7 +87,7 @@ public class RecommendationManager {
         try (Connection connection = jdbc.getConnection()) {
             save(connection, memberId, ranked);
         }
-        return true;
+        return ranked.isEmpty() ? Outcome.NO_MATCHES : Outcome.SAVED;
     }
 
     void save(Connection connection, int memberId, List<MatchResult> results) throws SQLException {
@@ -109,6 +109,12 @@ public class RecommendationManager {
 
     private StudyType completedStudyType(StudyProfile profile) {
         return profile != null && profile.isComplete() ? profile.getStudyType() : null;
+    }
+
+    public enum Outcome {
+        SAVED,
+        SURVEY_REQUIRED,
+        NO_MATCHES
     }
 
     public record Page(StudyType studyType, Recommendation recommendation,

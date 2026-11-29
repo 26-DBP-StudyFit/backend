@@ -55,8 +55,12 @@ public class TeamRecommendationController {
         }
 
         try {
-            if (!recommendationManager.recommendTeams(user.getUserId())) {
-                flash.addFlashAttribute("message", "스터디 타입 검사를 먼저 완료해 주세요.");
+            switch (recommendationManager.recommendTeams(user.getUserId())) {
+                case SURVEY_REQUIRED -> flash.addFlashAttribute("message",
+                        "스터디 타입 검사를 먼저 완료해 주세요.");
+                case NO_MATCHES -> flash.addFlashAttribute("message",
+                        "지금 추천할 수 있는 팀이 없어요.");
+                case SAVED -> { }
             }
         } catch (SQLException | RuntimeException failure) {
             log.error("팀 추천 처리 실패. memberId={}", user.getUserId(), failure);
