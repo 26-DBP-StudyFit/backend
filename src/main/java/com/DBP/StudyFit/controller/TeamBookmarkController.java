@@ -19,7 +19,7 @@ public class TeamBookmarkController {
         this.teamBookmarkManager = teamBookmarkManager;
     }
 
-    // 찜 추가: 팀 살펴보기 / 팀 상세 / 추천 결과의 "찜 신청" 버튼
+    // 찜 추가
     @PostMapping("/teams/{teamId}/bookmark")
     public String addBookmark(@PathVariable int teamId,
                               @SessionAttribute(name = SESSION_USER, required = false) User user,
@@ -38,11 +38,11 @@ public class TeamBookmarkController {
             ra.addFlashAttribute("errorMessage", "처리 중 오류가 발생했습니다.");
         }
 
-        // 버튼을 누른 페이지로 돌아간다
+        // 찜 버튼이 여러 개 있어서 버튼 누른 페이지로 리다이렉션 되게 함
         return "redirect:" + (referer != null ? referer : "/teams");
     }
 
-    // 찜 해제: 나의 찜 핏 화면의 북마크 아이콘
+    // 찜 해제
     @PostMapping("/teams/{teamId}/bookmark/delete")
     public String removeBookmark(@PathVariable int teamId,
                                  @SessionAttribute(name = SESSION_USER, required = false) User user,
@@ -61,7 +61,7 @@ public class TeamBookmarkController {
         return "redirect:/my/bookmarks";
     }
 
-    // 나의 찜 핏 목록 (와이어프레임 13p)
+    // 나의 찜 핏 목록
     @GetMapping("/my/bookmarks")
     public String myBookmarks(@SessionAttribute(name = SESSION_USER, required = false) User user,
                               Model model) {
