@@ -146,4 +146,15 @@ public class TeamScheduleManager {
         dto.setRecurrenceRule(schedule.getRecurrenceRule());
         return dto;
     }
+
+    // TeamScheduleManager
+    public TeamSchedule getSchedule(Integer scheduleId) {
+        ScheduleDTO dto = teamScheduleDAO.findById(scheduleId);
+        if (dto == null) {
+            throw new IllegalArgumentException("일정을 찾을 수 없습니다.");
+        }
+        TeamSchedule schedule = toDomain(dto);
+        schedule.refreshStatus(LocalDateTime.now());
+        return schedule;
+    }
 }

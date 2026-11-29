@@ -34,4 +34,11 @@
         #{recurrenceRule, jdbcType=VARCHAR})
     </insert>
 
+    <!-- ScheduleMapper.xml: 기존 resultMap(scheduleResultMap)을 그대로 써요 -->
+    <select id="findById" resultMap="scheduleResultMap">
+        SELECT SCHEDULE_ID, TEAM_ID, TITLE, START_AT, END_AT, LOCATION,
+               SCHEDULE_TYPE, RECURRENCE_RULE, CREATED_AT
+        FROM TEAM_SCHEDULE
+        WHERE SCHEDULE_ID = #{teamScheduleId}
+    </select>
 </mapper>
