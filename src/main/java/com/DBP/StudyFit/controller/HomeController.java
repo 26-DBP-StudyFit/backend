@@ -84,6 +84,7 @@ public class HomeController {
         String kw = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
 
         List<Team> teams = new ArrayList<>();
+        List<Team> myTeams = new ArrayList<>();
         Map<Integer, Integer> memberCounts = Map.of();
         List<TeamSchedule> schedules = new ArrayList<>();
         List<Goal> goals = new ArrayList<>();
@@ -91,7 +92,7 @@ public class HomeController {
 
         try {
             // 캘린더·체크리스트는 검색 조건과 상관없이 내가 가입한 모든 팀 기준
-            List<Team> myTeams = teamManager.findMyTeams(userId);
+            myTeams = teamManager.findMyTeams(userId);
 
             teams = mineOnly
                     ? filterByKeyword(myTeams, kw)
@@ -115,6 +116,7 @@ public class HomeController {
         }
 
         model.addAttribute("teams", teams);
+        model.addAttribute("myTeams", myTeams);
         model.addAttribute("memberCounts", memberCounts);
         model.addAttribute("schedules", schedules);
         model.addAttribute("goals", goals);

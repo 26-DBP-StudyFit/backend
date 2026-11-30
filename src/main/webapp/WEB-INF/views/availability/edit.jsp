@@ -29,6 +29,10 @@
             </c:forEach>
           </select>
           <select name="slots[0].startTime" aria-label="시작 시간">
+            <c:set var="sv" value="${fn:substring(s.startTime, 0, 5)}"/>
+            <c:if test="${not empty sv and (not fn:endsWith(sv, ':00') or sv lt '06:00' or sv gt '22:00')}">
+              <option value="${sv}" selected>${sv}</option>
+            </c:if>
             <c:forEach var="h" begin="6" end="22">
               <c:set var="v" value="${h < 10 ? '0' : ''}${h}:00"/>
               <option value="${v}" ${fn:substring(s.startTime, 0, 5) eq v ? 'selected' : ''}>${v}</option>
@@ -36,6 +40,10 @@
           </select>
           <span>~</span>
           <select name="slots[0].endTime" aria-label="종료 시간">
+            <c:set var="ev" value="${fn:substring(s.endTime, 0, 5)}"/>
+            <c:if test="${not empty ev and (not fn:endsWith(ev, ':00') or ev lt '07:00' or ev gt '23:00')}">
+              <option value="${ev}" selected>${ev}</option>
+            </c:if>
             <c:forEach var="h" begin="7" end="23">
               <c:set var="v" value="${h < 10 ? '0' : ''}${h}:00"/>
               <option value="${v}" ${fn:substring(s.endTime, 0, 5) eq v ? 'selected' : ''}>${v}</option>
