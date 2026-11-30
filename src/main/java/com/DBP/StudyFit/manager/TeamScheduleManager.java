@@ -7,6 +7,7 @@ import com.DBP.StudyFit.domain.TeamSchedule;
 import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.TeamMember;
 import com.DBP.StudyFit.dto.ScheduleDTO;
+import com.DBP.StudyFit.exception.ScheduleChangeNotAllowedException;
 import org.springframework.stereotype.Service;
 
 import java.sql.Connection;
@@ -31,12 +32,12 @@ public class TeamScheduleManager {
         this.teamMemberDAO = teamMemberDAO;
     }
 
-    public List<TeamSchedule> getSchedules(int teamId, long memberId) {
+    public List<TeamSchedule> getSchedules(int teamId, Integer memberId) {
         requireMember(teamId, memberId);
 
         LocalDateTime now = LocalDateTime.now();
         List<TeamSchedule> schedules = new ArrayList<>();
-        for (ScheduleDTO dto : teamScheduleDAO.findByTeamId(Long.valueOf(teamId))) {
+        for (ScheduleDTO dto : teamScheduleDAO.findByTeamId(teamId)) {
             TeamSchedule schedule = toDomain(dto);
             schedule.refreshStatus(now);
             schedules.add(schedule);
@@ -48,7 +49,7 @@ public class TeamScheduleManager {
         return teamMemberDAO.isLeader(teamId, memberId);
     }
 
-    public Integer createSchedule(TeamSchedule schedule, long memberId) {
+    public Integer createSchedule(TeamSchedule schedule, Integer memberId) {
         if (schedule == null || schedule.getTeam() == null) {
             throw new IllegalArgumentException("팀 정보가 없습니다.");
         }
@@ -66,7 +67,7 @@ public class TeamScheduleManager {
         return dto.getTeamScheduleId();
     }
 
-    private TeamMember requireMember(int teamId, long memberId) {
+    private TeamMember requireMember(int teamId, Integer memberId) {
         // 주의: TeamMemberDAO의 이 메서드는 DB 오류가 나도 Optional.empty()를 반환한다.
         return teamMemberDAO.findByTeamIdAndMemberId(teamId, memberId)
                 .orElseThrow(() -> new SecurityException("해당 팀의 팀원이 아닙니다."));
@@ -145,5 +146,87 @@ public class TeamScheduleManager {
         dto.setScheduleType(schedule.getScheduleType());
         dto.setRecurrenceRule(schedule.getRecurrenceRule());
         return dto;
+    }
+
+    public TeamSchedule getSchedule(Integer scheduleId) {
+        ScheduleDTO dto;
+        try {
+            dto = teamScheduleDAO.findById(scheduleId);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("일정 조회 중 DB 오류가 발생했습니다.", e);
+        }
+        if (dto == null) {
+            throw new IllegalArgumentException("일정을 찾을 수 없습니다.");
+        }
+        TeamSchedule schedule = toDomain(dto);
+        schedule.refreshStatus(LocalDateTime.now());
+        return schedule;
+    }
+
+    // ---------------------------------------------------------------- 일정 수정·삭제 (FR-D-03, FR-D-08)
+
+    public void validateScheduleChange(TeamSchedule schedule) {
+        schedule.refreshStatus(LocalDateTime.now());
+        switch (schedule.getStatus()) {
+            case IN_PROGRESS:
+                throw new ScheduleChangeNotAllowedException("진행 중인 일정은 수정하거나 삭제할 수 없습니다.");
+            case ENDED:
+                throw new ScheduleChangeNotAllowedException("종료된 일정은 수정하거나 삭제할 수 없습니다.");
+            default:
+                break;
+        }
+    }
+
+    public Integer updateSchedule(TeamSchedule changes, Integer memberId) {
+        if (changes == null || changes.getTeamScheduleId() == null) {
+            throw new IllegalArgumentException("수정할 일정 정보가 없습니다.");
+        }
+
+        TeamSchedule existing = getSchedule(changes.getTeamScheduleId());
+        Integer teamId = existing.getTeam().getTeamId();
+        requireLeader(teamId, memberId);
+        validateScheduleChange(existing);
+
+        changes.setTeam(existing.getTeam());   // 팀은 요청값이 아니라 기존 일정 기준
+        normalize(changes);
+        validate(changes);
+
+        ScheduleDTO dto = toDTO(changes);
+        dto.setTeamScheduleId(existing.getTeamScheduleId());
+        int updated;
+        try {
+            updated = teamScheduleDAO.update(dto);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("일정 수정 중 DB 오류가 발생했습니다.", e);
+        }
+        if (updated == 0) { // 확인과 수정 사이에 다른 사람이 삭제한 경우
+            throw new IllegalArgumentException("일정을 찾을 수 없습니다.");
+        }
+        return teamId;
+    }
+
+    public Integer deleteSchedule(Integer scheduleId, Integer memberId) {
+        TeamSchedule existing = getSchedule(scheduleId);
+        Integer teamId = existing.getTeam().getTeamId();
+        requireLeader(teamId, memberId);
+        validateScheduleChange(existing);
+
+        int deleted;
+        try {
+            deleted = teamScheduleDAO.delete(scheduleId);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("일정 삭제 중 DB 오류가 발생했습니다.", e);
+        }
+        if (deleted == 0) {
+            throw new IllegalArgumentException("일정을 찾을 수 없습니다.");
+        }
+        return teamId;
+    }
+
+    private void requireLeader(int teamId, Integer memberId) {
+        TeamMember member = requireMember(teamId, memberId);
+        if (!member.isLeader()) {
+            throw new SecurityException("팀장만 일정을 수정하거나 삭제할 수 있습니다.");
+        }
     }
 }

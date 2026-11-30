@@ -51,7 +51,7 @@ public class UserDAO {
          * 검색 결과를 User 객체에 저장해서 반환함 (검색 결과가 없을 경우 null을 반환)
          */
         StringBuffer query = new StringBuffer();
-        query.append("SELECT member_id, email, password_hash, member_name, gender, major, student_id, status, created_at ");
+        query.append("SELECT member_id, email, password_hash, member_name, gender, major, student_id, status, created_at, temperature ");
         query.append("FROM member ");
         query.append("WHERE member_id = ?");
 
@@ -71,6 +71,9 @@ public class UserDAO {
                 user.setStudentId(rs.getString("student_id"));
                 user.setStatus(rs.getString("status"));
                 user.setCreatedAt(rs.getTimestamp("created_at"));
+                // getDouble은 NULL을 0.0으로 바꾸므로, NULL이면 null 그대로 넣음
+                double temperature = rs.getDouble("temperature");
+                user.setTemperature(rs.wasNull() ? null : temperature);
 
                 return user;
             }
@@ -88,7 +91,7 @@ public class UserDAO {
          * 검색 결과를 User 객체에 저장해서 반환함 (검색 결과가 없을 경우 null을 반환)
          */
         StringBuffer query = new StringBuffer();
-        query.append("SELECT member_id, email, password_hash, member_name, gender, major, student_id, status, created_at ");
+        query.append("SELECT member_id, email, password_hash, member_name, gender, major, student_id, status, created_at, temperature ");
         query.append("FROM member ");
         query.append("WHERE email = ?");
 
@@ -108,6 +111,9 @@ public class UserDAO {
                 user.setStudentId(rs.getString("student_id"));
                 user.setStatus(rs.getString("status"));
                 user.setCreatedAt(rs.getTimestamp("created_at"));
+                // getDouble은 NULL을 0.0으로 바꾸므로, NULL이면 null 그대로 넣음
+                double temperature = rs.getDouble("temperature");
+                user.setTemperature(rs.wasNull() ? null : temperature);
 
                 return user;
             }
@@ -224,6 +230,18 @@ public class UserDAO {
             jdbcUtil.close();
         }
         return 0;
+    }
+
+    public int withdraw(Connection conn, int userId) throws SQLException {
+        /* 회원 탈퇴 (트랜잭션용): 전달받은 Connection으로 status를 'W'로 변경
+         * 활성(A) 회원만 바꾸므로, 이미 탈퇴했거나 없는 회원이면 0을 반환함
+         * commit/rollback은 호출한 Manager가 한다. 수정된 행 수를 반환함
+         */
+        String update = "UPDATE member SET status = 'W' WHERE member_id = ? AND status = 'A'";
+        try (PreparedStatement ps = conn.prepareStatement(update)) {
+            ps.setInt(1, userId);
+            return ps.executeUpdate();
+        }
     }
 
     public int remove(int userId) {

@@ -6,7 +6,7 @@ import java.util.Objects;
 public class TeamMember {
     // ===== 컬럼 =====
     private Integer teamId;          // team_id
-    private Long memberId;           // member_id (DDL상 member_id2, NUMBER(10))
+    private Integer memberId;           // member_id (DDL상 member_id2, NUMBER(10))
     private TeamMemberRole role;     // role
     private LocalDateTime joinedAt;  // joined_at
 
@@ -14,10 +14,10 @@ public class TeamMember {
     private User user;               // 사용자 정보
     private Team team;               // 스터디그룹 정보
 
-    public TeamMember(long teamMemberId, long teamId, long memberId, String role, LocalDateTime joinedAt) {
+    public TeamMember(Integer teamMemberId, Integer teamId, Integer memberId, String role, LocalDateTime joinedAt) {
     }
 
-    public TeamMember(Integer teamId, Long memberId, TeamMemberRole role, LocalDateTime joinedAt) {
+    public TeamMember(Integer teamId, Integer memberId, TeamMemberRole role, LocalDateTime joinedAt) {
         this.teamId = teamId;
         this.memberId = memberId;
         this.role = role;
@@ -32,11 +32,11 @@ public class TeamMember {
         this.teamId = teamId;
     }
 
-    public Long getMemberId() {
+    public Integer getMemberId() {
         return memberId;
     }
 
-    public void setMemberId(Long memberId) {
+    public void setMemberId(Integer memberId) {
         this.memberId = memberId;
     }
 

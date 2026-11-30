@@ -1,7 +1,3 @@
-<%--
-  01 도입 화면   GET /   (설계서에 URI 없음 → 임의 지정)
-  모델 속성: 없음
---%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jsp" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp">

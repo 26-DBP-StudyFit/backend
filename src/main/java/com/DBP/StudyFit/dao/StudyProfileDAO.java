@@ -41,42 +41,45 @@ public class StudyProfileDAO {
     }
 
     public StudyProfile findProfileByUserId(int userId) {
-        JDBCUtil jdbcUtil = new JDBCUtil();
-        /* 회원번호로 설문 결과 조회 (마이페이지)
-         * 검색 결과를 StudyProfile 객체에 저장해서 반환함 (검색 결과가 없을 경우 null을 반환)
-         */
-        StringBuffer query = new StringBuffer();
-        query.append("SELECT member_id, study_time, activity_mode, planning_style, study_intensity, ");
-        query.append("communication_style, study_method, type_code, updated_at ");
-        query.append("FROM study_profile ");
-        query.append("WHERE member_id = ?");
-
-        jdbcUtil.setSqlAndParameters(query.toString(), new Object[] {userId});
-
-        try {
-            ResultSet rs = jdbcUtil.executeQuery();
-            if (rs.next()) {		// 검색 결과 존재
-                StudyProfile profile = new StudyProfile(
-                        rs.getInt("member_id"),
-                        rs.getString("study_time"),
-                        rs.getString("activity_mode"),
-                        rs.getString("planning_style"),
-                        rs.getString("study_intensity"),
-                        rs.getString("communication_style"),
-                        rs.getString("study_method"));
-
-                String typeCode = rs.getString("type_code");
-                profile.setStudyType(StudyType.fromCode(typeCode == null ? null : typeCode.trim()));
-                profile.setUpdatedAt(rs.getTimestamp("updated_at"));
-
-                return profile;
-            }
-        } catch (Exception ex) {
+        try (Connection connection = new JDBCUtil().getConnection()) {
+            return findProfileByUserId(connection, userId);
+        } catch (SQLException ex) {
             ex.printStackTrace();
-        } finally {
-            jdbcUtil.close();		// ResultSet, PreparedStatement, Connection 등 해제
+            return null;
         }
-        return null;
+    }
+
+    public StudyProfile findProfileByUserId(Connection connection, int userId)
+            throws SQLException {
+        String sql = """
+                SELECT member_id, study_time, activity_mode, planning_style,
+                       study_intensity, communication_style, study_method,
+                       type_code, updated_at
+                FROM study_profile
+                WHERE member_id = ?
+                """;
+
+        JDBCUtil jdbc = new JDBCUtil();
+        jdbc.setSqlAndParameters(sql, new Object[] {userId});
+        try (PreparedStatement statement = jdbc.prepareStatement(connection);
+             ResultSet rows = statement.executeQuery()) {
+            if (!rows.next()) {
+                return null;
+            }
+
+            StudyProfile profile = new StudyProfile(
+                    rows.getInt("member_id"),
+                    rows.getString("study_time"),
+                    rows.getString("activity_mode"),
+                    rows.getString("planning_style"),
+                    rows.getString("study_intensity"),
+                    rows.getString("communication_style"),
+                    rows.getString("study_method"));
+            String typeCode = rows.getString("type_code");
+            profile.setStudyType(StudyType.fromCode(typeCode == null ? null : typeCode.trim()));
+            profile.setUpdatedAt(rows.getTimestamp("updated_at"));
+            return profile;
+        }
     }
 
     public int update(StudyProfile profile) {

@@ -3,19 +3,20 @@ package com.DBP.StudyFit.domain;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public class Team {
     private int teamId;
     private String title;
     private RegionCode regionCode;
-    private Study_Category studyCategory;
+    private StudyCategory studyCategory;
     private int recruitCount;
     private DayOfWeek studyDay;
     private LocalTime preferredStartTime;
     private LocalTime preferredEndTime;
     private LocalDateTime createdAt;
     private String description;
-    private Long temperature;
+    private Double temperature;
 
     // 기본 생성자
     public Team() {
@@ -24,9 +25,9 @@ public class Team {
     // 전체 필드를 받는 생성자
 
 
-    public Team(int teamId, String title, RegionCode regionCode, Study_Category studyCategory,
+    public Team(int teamId, String title, RegionCode regionCode, StudyCategory studyCategory,
                 int recruitCount, DayOfWeek studyDay, LocalTime preferredStartTime, LocalTime preferredEndTime,
-                LocalDateTime createdAt, String description, Long temperature) {
+                LocalDateTime createdAt, String description, Double temperature) {
         this.teamId = teamId;
         this.title = title;
         this.regionCode = regionCode;
@@ -64,11 +65,11 @@ public class Team {
         this.regionCode = regionCode;
     }
 
-    public Study_Category getStudyCategory() {
+    public StudyCategory getStudyCategory() {
         return studyCategory;
     }
 
-    public void setStudyCategory(Study_Category studyCategory) {
+    public void setStudyCategory(StudyCategory studyCategory) {
         this.studyCategory = studyCategory;
     }
 
@@ -120,11 +121,11 @@ public class Team {
         this.description = description;
     }
 
-    public Long getTemperature() {
+    public Double getTemperature() {
         return temperature;
     }
 
-    public void setTemperature(Long temperature) {
+    public void setTemperature(Double temperature) {
         this.temperature = temperature;
     }
 }

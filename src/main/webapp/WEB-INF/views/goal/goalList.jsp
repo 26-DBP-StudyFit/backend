@@ -1,12 +1,3 @@
-<%--
-  25 팀·개인 목표 (UC-D-07/08)
-    GET  /goal/list?teamId=&scope=TEAM|PERSONAL   →  GoalController#listGoals   (scope 없으면 TEAM)
-    POST /goal/create (teamId, scope, title, description, dueDate)       성공: redirect /goal/list?teamId=&scope=,  오류: 이 화면(errors/message, form 값 유지)
-    POST /goal/achievement (goalId, achieved)                            성공: redirect /goal/list?teamId=&scope=,  저장 오류: /error/message.jsp
-  모델 속성: teamId:Long, team:Team(추가), scope:GoalScope, goals:List<Goal>, form:GoalForm, canCreate:boolean, errors:Map, message
-    Goal: id, title, description(추가 필요), dueDate:LocalDate, status (COMPLETED = 달성 — 상수명은 GoalStatus 에 맞게 수정)
-  ※ 달성 토글은 목표 한 줄 = form 하나. achieved 에는 '바뀔 값'(현재 반대)을 보낸다.
---%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jsp" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp">
@@ -21,9 +12,8 @@
 <c:set var="total" value="${fn:length(goals)}"/>
 
 <div class="page-head">
-  <a class="back" href="${ctx}/teams/${teamId}/home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>돌아가기</a>
+  <a class="back" href="${ctx}/teams/${teamId}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>돌아가기</a>
   <h1>팀 · 개인 목표</h1>
-  <c:if test="${not empty team}"><span class="chip"><c:out value="${team.title}"/></span></c:if>
 </div>
 
 <div class="pills" role="tablist" aria-label="목표 종류">
@@ -46,7 +36,7 @@
           <c:forEach var="g" items="${goals}">
             <c:set var="done" value="${g.status.toString() eq 'COMPLETED'}"/>
             <form class="inline" method="post" action="${ctx}/goal/achievement">
-              <input type="hidden" name="goalId" value="${g.id}">
+              <input type="hidden" name="goalId" value="${g.goalId}">
               <input type="hidden" name="achieved" value="${!done}">
               <button type="submit" aria-pressed="${done}" class="item" style="width:100%;border:0;border-bottom:1px solid var(--soft);background:transparent;font:inherit;text-align:left;cursor:pointer;flex-wrap:nowrap;gap:12px">
                 <input type="checkbox" tabindex="-1" onclick="return false" ${done ? 'checked' : ''} aria-hidden="true">
@@ -75,7 +65,6 @@
           <div class="field">
             <label for="g1">제목</label>
             <input id="g1" name="title" type="text" placeholder="예) 모의고사 3회 풀기" value="<c:out value='${form.title}'/>" required>
-            <c:if test="${not empty errors.title}"><div class="hint" style="color:#b3261e"><c:out value="${errors.title}"/></div></c:if>
           </div>
           <div class="field">
             <label for="g2">설명</label>
@@ -84,7 +73,6 @@
           <div class="field">
             <label for="g3">마감일</label>
             <input id="g3" name="dueDate" type="date" value="${form.dueDate}" required>
-            <c:if test="${not empty errors.dueDate}"><div class="hint" style="color:#b3261e"><c:out value="${errors.dueDate}"/></div></c:if>
           </div>
           <div class="btn-row end"><button type="submit" class="btn">목표 추가</button></div>
         </form>

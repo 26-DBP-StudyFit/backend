@@ -9,7 +9,7 @@
  *   <script src="${ctx}/js/calendar.js"></script>
  *   <script>StudyFitCalendar.init('cal', 'cal-events', { chips: true });</script>
  *
- * 옵션 chips: true  → 일정 날짜 칸에 문구 칩 표시 (팀 메인)
+ * 옵션 chips: true  → 일정 날짜 칸에 문구 칩 표시 (팀 홈)
  *        chips: false → 점(•)만 표시 (홈)  [기본값]
  */
 var StudyFitCalendar = (function () {

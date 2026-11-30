@@ -1,8 +1,3 @@
-<%--
-  30 오류 안내   변경 제한(409)·삭제/저장 오류(500) 등에서 forward 하는 공통 화면 (/error/message.jsp)
-  모델 속성: status:int (HTTP 상태 코드, 없으면 500 표시), message:String, backUri:String (이전 화면 주소)
-  ※ 안내 문구는 서버가 message 로 주고, 제목은 코드에 맞춰 화면이 정한다.
---%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jsp" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp">
@@ -10,7 +5,8 @@
   <jsp:param name="size" value="center"/>
 </jsp:include>
 
-<c:set var="code" value="${empty status ? 500 : status}"/>
+<c:set var="rs" value="${pageContext.response.status}"/>
+<c:set var="code" value="${not empty status ? status : (rs ge 400 ? rs : 500)}"/>
 <c:set var="backHref" value="javascript:history.back()"/>
 <c:if test="${not empty backUri}"><c:set var="backHref" value="${ctx}${backUri}"/></c:if>
 <c:set var="titles" value="${ {'400':'요청 값을 확인해 주세요','403':'접근 권한이 없어요','404':'페이지를 찾을 수 없어요','409':'지금은 변경할 수 없어요','500':'처리 중 문제가 생겼어요'} }"/>

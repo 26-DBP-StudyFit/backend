@@ -1,12 +1,3 @@
-<%--
-  05 홈   로그인 성공 후 redirect /main   (설계서에 컨트롤러 미정 → MainController#showMain 가정)
-  검색:  GET /main?keyword=&mine=true  (제목 검색 · '내가 가입한 팀만' 은 서버에서 필터)
-  모델 속성
-    teams:List<Team>             참여 중인 팀 (Team 에 memberCount:int 필요 — '팀원 3 / 5명')
-    schedules:List<TeamSchedule> 캘린더 점(•) 표시용 (startAt)
-    goals:List<Goal>             '모든 체크리스트' (title, status)
-    bookmarkedTeams:List<Team>   즐겨찾기
---%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jsp" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp">
@@ -45,15 +36,15 @@
             <div class="card row-card">
               <div class="thumb">대표 사진</div>
               <div class="col grow" style="gap:4px;flex:1 1 200px;min-width:0">
-                <a href="${ctx}/teams/${team.teamId}/home" style="font-size:17px;font-weight:700"><c:out value="${team.title}"/></a>
+                <a href="${ctx}/teams/${team.teamId}" style="font-size:17px;font-weight:700"><c:out value="${team.title}"/></a>
                 <div class="sub-text">
                   <c:out value="${catKo[team.studyCategory.name()]}" default="${team.studyCategory}"/> ·
-                  <c:forEach var="d" items="${team.preferredDays}">${dayKo[d.name()]}</c:forEach> ·
+                  <c:if test="${not empty team.studyDay}">${dayKo[team.studyDay.name()]} ·</c:if>
                   ${fn:substring(team.preferredStartTime, 0, 5)}~${fn:substring(team.preferredEndTime, 0, 5)}
                 </div>
-                <div class="sub-text">팀원 ${team.memberCount} / ${team.recruitmentCount}명</div>
+                <div class="sub-text">팀원 ${empty memberCounts[team.teamId] ? 0 : memberCounts[team.teamId]} / ${team.recruitCount}명</div>
               </div>
-              <a class="btn outline" href="${ctx}/teams/${team.teamId}/home">팀 홈</a>
+              <a class="btn outline" href="${ctx}/teams/${team.teamId}">팀 홈</a>
             </div>
           </c:forEach>
         </div>

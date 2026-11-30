@@ -1,9 +1,3 @@
-<%--
-  28 회원 탈퇴 확인 (UC-A-07)   GET /user/withdraw (확인 화면, 설계서에 GET 없음 → 임의 지정)
-                                POST /user/withdraw (userId, password)  →  성공: 세션 종료 후 redirect /user/login
-                                실패(비밀번호 불일치): 마이페이지로 돌아가 withdrawFailed 오류 표시
-  모델 속성: user:User (세션의 user 로 대체 가능)
---%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jsp" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp">
@@ -12,7 +6,6 @@
 </jsp:include>
 
 <form class="form-card" method="post" action="${ctx}/user/withdraw" id="wdForm">
-  <input type="hidden" name="userId" value="${empty user ? sessionScope.user.userId : user.userId}">
   <h1>회원 탈퇴</h1>
 
   <div class="card" style="background:var(--bg)">
@@ -20,7 +13,7 @@
     <ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--muted)">
       <li>탈퇴하면 계정이 비활성화되고 바로 로그아웃돼요.</li>
       <li>가입한 팀의 팀원 목록과 활동 기록에서 내 정보가 더 이상 활성 상태로 보이지 않아요.</li>
-      <li>같은 아이디로 다시 가입하려면 새로 가입해야 해요.</li>
+      <li>같은 이메일로는 다시 가입할 수 없어요.</li>
     </ul>
   </div>
 
