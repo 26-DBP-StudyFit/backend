@@ -7,6 +7,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+
 @Controller
 public class TeamBookmarkController {
 
@@ -38,8 +41,22 @@ public class TeamBookmarkController {
             ra.addFlashAttribute("errorMessage", "처리 중 오류가 발생했습니다.");
         }
 
+        String redirectPath = "/teams";
+        if (referer != null && !referer.isBlank()) {
+            try {
+                URI uri = new URI(referer);
+                String path = uri.getPath();
+                if (path != null && path.startsWith("/") && !path.startsWith("//")) {
+                    String query = uri.getRawQuery();
+                    redirectPath = (query == null) ? path : path + "?" + query;
+                }
+            } catch (URISyntaxException e) {
+                // 파싱 실패하면 /teams 유지함
+            }
+        }
+
         // 찜 버튼이 여러 개 있어서 버튼 누른 페이지로 리다이렉션 되게 함
-        return "redirect:" + (referer != null ? referer : "/teams");
+        return "redirect:" + redirectPath;
     }
 
     // 찜 해제
@@ -65,9 +82,11 @@ public class TeamBookmarkController {
     @GetMapping("/my/bookmarks")
     public String myBookmarks(@SessionAttribute(name = SESSION_USER, required = false) User user,
                               Model model) {
-        if (user == null) return LOGIN_REDIRECT;
+        if (user == null) {
+            return LOGIN_REDIRECT;
+        }
 
         model.addAttribute("bookmarks", teamBookmarkManager.getMyBookmarks(user.getUserId()));
-        return "bookmarkList";
+        return "bookmark/list";
     }
 }

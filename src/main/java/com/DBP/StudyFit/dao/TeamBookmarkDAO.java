@@ -43,16 +43,12 @@ public class TeamBookmarkDAO {
         return time != null ? LocalTime.parse(time, TIME_FMT) : null;
     }
 
-    private JDBCUtil jdbcUtil = null;
-
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
-
-    public TeamBookmarkDAO() {
-        jdbcUtil = new JDBCUtil();
-    }
 
     // 찜 추가
     public int addBookmark(int teamId, int memberId) {
+        JDBCUtil jdbcUtil = new JDBCUtil();
+
         String insert = "INSERT INTO team_bookmark (team_id, member_id, created_at) "
                 + "VALUES (?, ?, SYSTIMESTAMP)";
         jdbcUtil.setSqlAndParameters(insert, new Object[]{teamId, memberId});
@@ -72,6 +68,8 @@ public class TeamBookmarkDAO {
 
     // 찜 해제
     public int deleteBookmark(int teamId, int memberId) {
+        JDBCUtil jdbcUtil = new JDBCUtil();
+
         String delete = "DELETE FROM team_bookmark WHERE team_id = ? AND member_id = ?";
         jdbcUtil.setSqlAndParameters(delete, new Object[]{teamId, memberId});
 
@@ -90,6 +88,8 @@ public class TeamBookmarkDAO {
 
     // 이미 찜했는지 확인
     public boolean existsBookmark(int teamId, int memberId) {
+        JDBCUtil jdbcUtil = new JDBCUtil();
+
         String query = "SELECT COUNT(*) FROM team_bookmark WHERE team_id = ? AND member_id = ?";
         jdbcUtil.setSqlAndParameters(query, new Object[]{teamId, memberId});
 
@@ -108,6 +108,8 @@ public class TeamBookmarkDAO {
 
     // 내가 찜한 팀 목록 (최근 찜한 순)
     public List<TeamBookmark> findBookmarksByMemberId(int memberId) {
+        JDBCUtil jdbcUtil = new JDBCUtil();
+
         StringBuffer query = new StringBuffer();
         query.append("SELECT b.team_id, b.member_id, b.created_at AS bookmarked_at, ");
         query.append("t.title, t.study_category, t.region_code, ");
