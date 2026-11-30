@@ -3,6 +3,7 @@ package com.DBP.StudyFit.domain;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public class Team {
     private int teamId;
