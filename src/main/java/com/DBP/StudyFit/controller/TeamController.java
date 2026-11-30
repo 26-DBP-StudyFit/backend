@@ -4,10 +4,12 @@ import com.DBP.StudyFit.domain.GoalScope;
 import com.DBP.StudyFit.domain.RegionCode;
 import com.DBP.StudyFit.domain.StudyCategory;
 import com.DBP.StudyFit.domain.Team;
+import com.DBP.StudyFit.domain.TeamBookmark;
 import com.DBP.StudyFit.domain.TeamMember;
 import com.DBP.StudyFit.domain.User;
 import com.DBP.StudyFit.manager.GoalManager;
 import com.DBP.StudyFit.manager.JoinApplicationManager;
+import com.DBP.StudyFit.manager.TeamBookmarkManager;
 import com.DBP.StudyFit.manager.TeamManager;
 import com.DBP.StudyFit.manager.TeamScheduleManager;
 import org.springframework.stereotype.Controller;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -29,14 +32,17 @@ public class TeamController {
     private final TeamScheduleManager teamScheduleManager;
     private final GoalManager goalManager;
     private final JoinApplicationManager joinApplicationManager;
+    private final TeamBookmarkManager teamBookmarkManager;
     private static final String LIST_VIEW = "team/list";
 
     public TeamController(TeamManager teamManager, TeamScheduleManager teamScheduleManager,
-                          GoalManager goalManager, JoinApplicationManager joinApplicationManager) {
+                          GoalManager goalManager, JoinApplicationManager joinApplicationManager,
+                          TeamBookmarkManager teamBookmarkManager) {
         this.teamManager = teamManager;
         this.teamScheduleManager = teamScheduleManager;
         this.goalManager = goalManager;
         this.joinApplicationManager = joinApplicationManager;
+        this.teamBookmarkManager = teamBookmarkManager;
     }
 
     private static final String LOGIN_REDIRECT = "redirect:/user/login";
@@ -87,6 +93,7 @@ public class TeamController {
             Integer userId = user == null ? null : user.getUserId();
             boolean isMember = teamManager.isMember(members, userId);
             model.addAttribute("isMember", isMember);
+            model.addAttribute("bookmarkedTeamIds", bookmarkedTeamIds(user));
 
             // 팀원이면 팀 홈(캘린더·체크리스트·가입 승인)에 쓸 정보를 더 넣는다
             if (isMember) {
@@ -112,6 +119,7 @@ public class TeamController {
                             @RequestParam(required = false) String category,
                             @RequestParam(required = false) String region,
                             @RequestParam(defaultValue = "false") boolean recruitingOnly,
+                            @SessionAttribute(name = SESSION_USER, required = false) User user,
                             Model model) {
         String kw = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         StudyCategory cat = parseEnum(StudyCategory.class, category);
@@ -127,6 +135,8 @@ public class TeamController {
             model.addAttribute("errorMessage", e.getMessage());
         }
 
+        model.addAttribute("bookmarkedTeamIds", bookmarkedTeamIds(user));
+
         // 사용자가 입력한 값을 다시 넘겨서 폼에 그대로 남아 있게 함
         model.addAttribute("keyword", kw == null ? "" : kw);
         model.addAttribute("category", cat == null ? "" : cat.name());
@@ -135,6 +145,22 @@ public class TeamController {
         model.addAttribute("categories", StudyCategory.values());
         model.addAttribute("regions", RegionCode.values());
         return LIST_VIEW;
+    }
+
+    // 내가 찜한 팀의 teamId -> true 맵 (JSP에서 찜한 팀 표시용. 로그인 전이거나 조회 실패면 빈 맵)
+    private Map<Integer, Boolean> bookmarkedTeamIds(User user) {
+        Map<Integer, Boolean> ids = new HashMap<>();
+        if (user == null) {
+            return ids;
+        }
+        try {
+            for (TeamBookmark bookmark : teamBookmarkManager.getMyBookmarks(user.getUserId())) {
+                ids.put(bookmark.getTeamId(), Boolean.TRUE);
+            }
+        } catch (RuntimeException e) {
+            return new HashMap<>();
+        }
+        return ids;
     }
 
     // URL로 들어온 문자열을 ENUM으로 변환해 줌

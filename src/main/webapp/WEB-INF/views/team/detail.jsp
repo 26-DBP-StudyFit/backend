@@ -32,7 +32,8 @@
       <a class="btn outline sm" href="${ctx}/leader/teams/${team.teamId}/balance/form">팀 균형 분석</a>
     </c:if>
     <c:if test="${not isMember}">
-      <form class="inline" method="post" action="${ctx}/teams/${team.teamId}/bookmark"><button type="submit" class="btn outline sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>찜 신청</button></form>
+      <c:set var="saved" value="${not empty bookmarkedTeamIds[team.teamId]}"/>
+      <form class="inline" method="post" action="${ctx}/teams/${team.teamId}/bookmark"><button type="submit" class="btn ${saved ? '' : 'outline'} sm" aria-pressed="${saved}" ${saved ? 'disabled' : ''}><svg width="18" height="18" viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>${saved ? '찜함' : '찜 신청'}</button></form>
       <form class="inline" method="post" action="${ctx}/teams/${team.teamId}/applications">
         <button type="submit" class="btn sm" ${full ? 'disabled' : ''}>${full ? '모집 마감' : '팀 가입 하기'}</button>
       </form>
