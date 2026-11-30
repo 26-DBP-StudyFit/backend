@@ -11,7 +11,11 @@
 <div class="split">
   <aside class="side" style="flex:0 1 320px">
     <div class="card" style="gap:16px;align-items:center">
-      <div class="avatar lg" style="width:136px;height:136px" aria-hidden="true"></div>
+      <div class="avatar lg" style="width:136px;height:136px;overflow:hidden">
+        <c:if test="${not empty studyType and not empty typeImg[studyType.typeCode]}">
+          <img src="${ctx}/images/types/${typeImg[studyType.typeCode]}" alt="<c:out value='${studyType.typeName}'/>" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;display:block">
+        </c:if>
+      </div>
       <div class="col" style="gap:10px;width:100%;align-items:center">
         <div style="font-size:20px;font-weight:700"><c:out value="${user.name}"/></div>
         <div class="col" style="gap:0;width:100%;font-size:14px">

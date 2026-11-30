@@ -8,7 +8,11 @@
 </jsp:include>
 
 <section class="card row-card" style="padding:28px;gap:24px">
-  <div class="avatar lg" aria-hidden="true"></div>
+  <div class="avatar" style="width:160px;height:160px;overflow:hidden">
+    <c:if test="${not empty studyType and not empty typeImg[studyType.typeCode]}">
+      <img src="${ctx}/images/types/${typeImg[studyType.typeCode]}" alt="<c:out value='${studyType.typeName}'/>" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;display:block">
+    </c:if>
+  </div>
   <div class="col" style="gap:8px;flex:1 1 300px">
     <div class="sub-text">나의 Study Type</div>
     <h1 style="font-size:24px">당신의 Study Type은 <span style="color:var(--primary)">‘<c:out value="${studyType.typeName}"/>’</span>입니다.</h1>

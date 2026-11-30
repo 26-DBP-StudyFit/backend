@@ -18,5 +18,6 @@
 <c:set var="levelKo" value="${ {'L':'낮음','M':'보통','H':'높음'} }"/>
 <c:set var="communicationKo" value="${ {'L':'가끔','M':'보통','H':'자주'} }"/>
 <c:set var="modeKo" value="${ {'O':'대면','X':'비대면'} }"/>
+<c:set var="typeImg" value="${ {'000':'profile_000_wolf.svg','001':'profile_001_panda.svg','010':'profile_010_owl.svg','011':'profile_011_cat.svg','100':'profile_100_squirrel.svg','101':'profile_101_beaver.svg','110':'profile_110_otter.svg','111':'profile_111_rabbit.svg'} }"/>
 <c:set var="goalScopeKo" value="${ {'TEAM':'팀 목표','PERSONAL':'개인 목표'} }"/>
 <c:set var="critKo" value="${ {'STUDY_TIME':'선호 학습 시간','STUDY_METHOD':'학습 방식','PLANNING_STYLE':'계획 성향','COMMUNICATION_STYLE':'소통 빈도','STUDY_INTENSITY':'학습 강도','ACTIVITY_MODE':'활동 방식','ACTIVITY_METRICS':'팀 활동 지표','ACTIVITY':'팀 활동 지표'} }"/>

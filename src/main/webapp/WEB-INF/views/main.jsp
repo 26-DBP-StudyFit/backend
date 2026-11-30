@@ -75,9 +75,14 @@
         <c:otherwise>
           <c:forEach var="g" items="${goals}">
             <c:set var="done" value="${g.status.toString() eq 'COMPLETED'}"/>
-            <label class="check" style="${done ? 'color:var(--muted);text-decoration:line-through' : ''}">
-              <input type="checkbox" disabled ${done ? 'checked' : ''}><c:out value="${g.title}"/>
-            </label>
+            <form method="post" action="${ctx}/goal/achievement">
+              <input type="hidden" name="goalId" value="${g.goalId}">
+              <input type="hidden" name="achieved" value="${!done}">
+              <input type="hidden" name="returnTo" value="main">
+              <button type="submit" aria-pressed="${done}" class="check" style="width:100%;border:0;background:transparent;font:inherit;text-align:left;${done ? 'color:var(--muted);text-decoration:line-through' : ''}">
+                <input type="checkbox" tabindex="-1" onclick="return false" ${done ? 'checked' : ''}><c:out value="${g.title}"/>
+              </button>
+            </form>
           </c:forEach>
         </c:otherwise>
       </c:choose>
