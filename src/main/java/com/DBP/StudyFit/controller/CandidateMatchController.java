@@ -50,6 +50,7 @@ public class CandidateMatchController {
         view.addObject("matchPercent", application.getMatchPercent());
         view.addObject("criterionScores", page.matchResult().getCriterionScores());
         view.addObject("criterionReasons", page.criterionReasons());
+        view.addObject("candidateActivityMetrics", page.activityMetrics());
         return view;
     }
 

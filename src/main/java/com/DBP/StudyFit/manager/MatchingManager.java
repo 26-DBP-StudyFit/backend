@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import com.DBP.StudyFit.domain.ActivityMetrics;
 import com.DBP.StudyFit.domain.CriterionScore;
 import com.DBP.StudyFit.domain.MatchCriterion;
 import com.DBP.StudyFit.domain.MatchResult;
@@ -26,6 +27,8 @@ import org.springframework.stereotype.Service;
 public class MatchingManager {
     private static final int SCORE_SCALE = 2;
     private static final RoundingMode SCORE_ROUNDING = RoundingMode.HALF_UP;
+    private static final String ACTIVITY_HISTORY = "ACTIVITY_HISTORY";
+    private static final int ACTIVITY_HISTORY_WEIGHT = 10;
 
     private static final Map<MatchCriterion, Integer> WEIGHTS = Map.of(
             MatchCriterion.STUDY_TIME, 20,
@@ -52,11 +55,23 @@ public class MatchingManager {
     }
 
     public MatchEvaluation calculateMatch(int userId, Team team) {
+        return calculateMatch(userId, team, null);
+    }
+
+    public MatchEvaluation calculateMatch(
+            int userId, Team team, ActivityMetrics activityMetrics) {
         StudyProfile profile = studyProfileManager.findProfile(userId);
-        return evaluate(profile, team, createSnapshot(team.getTeamId(), userId));
+        return evaluate(profile, team, createSnapshot(team.getTeamId(), userId),
+                activityMetrics);
     }
 
     MatchEvaluation calculateMatch(Connection connection, StudyProfile profile, Team team)
+            throws SQLException {
+        return calculateMatch(connection, profile, team, null);
+    }
+
+    MatchEvaluation calculateMatch(Connection connection, StudyProfile profile, Team team,
+                                   ActivityMetrics activityMetrics)
             throws SQLException {
         int teamId = team.getTeamId();
         List<Integer> memberIds = otherMemberIds(
@@ -70,15 +85,16 @@ public class MatchingManager {
         }
         TeamProfileSnapshot snapshot = TeamProfileSnapshot.fromProfiles(
                 teamId, memberIds.size(), profiles);
-        return evaluate(profile, team, snapshot);
+        return evaluate(profile, team, snapshot, activityMetrics);
     }
 
-    private MatchEvaluation evaluate(StudyProfile profile, Team team, TeamProfileSnapshot snapshot) {
+    private MatchEvaluation evaluate(StudyProfile profile, Team team, TeamProfileSnapshot snapshot,
+                                     ActivityMetrics activityMetrics) {
         int teamId = team.getTeamId();
         List<ProfileComparison> comparisons = new ArrayList<>();
         List<CriterionScore> criterionScores = new ArrayList<>();
         BigDecimal weightedSum = BigDecimal.ZERO;
-        int comparedWeight = 0;
+        long comparedWeight = 0;
 
         for (MatchCriterion criterion : MatchCriterion.values()) {
             ProfileComparison comparison = compareProfile(criterion, profile, team, snapshot);
@@ -90,6 +106,14 @@ public class MatchingManager {
                 weightedSum = weightedSum.add(score.multiply(BigDecimal.valueOf(weight)));
                 comparedWeight += weight;
             }
+        }
+
+        if (activityMetrics != null && activityMetrics.getActivityScore() != null) {
+            BigDecimal score = BigDecimal.valueOf(activityMetrics.getActivityScore())
+                    .setScale(SCORE_SCALE, SCORE_ROUNDING);
+            criterionScores.add(new CriterionScore(ACTIVITY_HISTORY, 0, teamId, score));
+            weightedSum = weightedSum.add(score.multiply(BigDecimal.valueOf(ACTIVITY_HISTORY_WEIGHT)));
+            comparedWeight += ACTIVITY_HISTORY_WEIGHT;
         }
 
         MatchResult matchResult = new MatchResult();
@@ -146,7 +170,7 @@ public class MatchingManager {
         return new ProfileComparison(criterion, memberValue, teamValues, source, score);
     }
 
-    private static BigDecimal divideScore(BigDecimal numerator, int denominator) {
+    private static BigDecimal divideScore(BigDecimal numerator, long denominator) {
         return numerator.divide(BigDecimal.valueOf(denominator), SCORE_SCALE, SCORE_ROUNDING);
     }
 }

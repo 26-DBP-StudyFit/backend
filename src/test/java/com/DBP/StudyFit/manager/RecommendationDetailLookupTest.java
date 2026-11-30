@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class RecommendationDetailLookupTest {
@@ -36,8 +37,9 @@ class RecommendationDetailLookupTest {
     private final StudyProfileManager profiles = mock(StudyProfileManager.class);
     private final TeamManager teams = mock(TeamManager.class);
     private final MatchingManager matching = mock(MatchingManager.class);
+    private final ActivityManager activities = mock(ActivityManager.class);
     private final RecommendationManager manager = new RecommendationManager(
-            recommendations, matches, criteria, profiles, teams, matching);
+            recommendations, matches, criteria, profiles, teams, matching, activities);
 
     @Test
     void ownerReadsTheStoredResultAndScoresUsingBothKeys() throws SQLException {
@@ -46,7 +48,7 @@ class RecommendationDetailLookupTest {
                 "MAJOR_STUDY", "MONDAY", "18:00", "20:00", "서울특별시");
         List<CriterionScore> scores = List.of(
                 new CriterionScore("STUDY_TIME", RECOMMENDATION_ID, TEAM_ID, new BigDecimal("90.25")),
-                new CriterionScore("STUDY_METHOD", RECOMMENDATION_ID, TEAM_ID, new BigDecimal("0.00")));
+                new CriterionScore("ACTIVITY_HISTORY", RECOMMENDATION_ID, TEAM_ID, new BigDecimal("0.00")));
         when(recommendations.existsByIdAndMemberId(connection, RECOMMENDATION_ID, MEMBER_ID)).thenReturn(true);
         when(matches.findById(connection, RECOMMENDATION_ID, TEAM_ID)).thenReturn(Optional.of(row));
         when(criteria.findByMatchResult(connection, RECOMMENDATION_ID, TEAM_ID)).thenReturn(scores);
@@ -55,6 +57,7 @@ class RecommendationDetailLookupTest {
         assertEquals(scores, result.getCriterionScores());
         assertEquals(new BigDecimal("92.35"), result.getTotalScore());
         assertEquals(2, result.getMatchRank());
+        verifyNoInteractions(activities);
 
         InOrder queries = inOrder(recommendations, matches, criteria);
         queries.verify(recommendations).existsByIdAndMemberId(connection, RECOMMENDATION_ID, MEMBER_ID);

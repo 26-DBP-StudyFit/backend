@@ -51,20 +51,21 @@ class TeamRecommendationControllerTest {
 
     @Test
     void postUsesSessionMemberAndRedirectsToGet() throws Exception {
-        when(manager.recommendTeams(7)).thenReturn(RecommendationManager.Outcome.SAVED);
+        when(manager.recommendTeams(7, true)).thenReturn(RecommendationManager.Outcome.SAVED);
 
         mvc.perform(post("/recommendations/teams").sessionAttr(UserController.SESSION_USER, user)
-                        .param("memberId", "99"))
+                        .param("memberId", "99")
+                        .param("activityHistoryApplied", "true"))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl(FORM_PATH));
 
-        verify(manager).recommendTeams(7);
+        verify(manager).recommendTeams(7, true);
         verifyNoMoreInteractions(manager);
     }
 
     @Test
     void postWithNoMatchesCarriesNoticeToTheRedirectedGet() throws Exception {
-        when(manager.recommendTeams(7)).thenReturn(RecommendationManager.Outcome.NO_MATCHES);
+        when(manager.recommendTeams(7, false)).thenReturn(RecommendationManager.Outcome.NO_MATCHES);
         when(manager.latestPage(7)).thenReturn(new RecommendationManager.Page(null, null, List.of()));
 
         MvcResult redirect = mvc.perform(post("/recommendations/teams")

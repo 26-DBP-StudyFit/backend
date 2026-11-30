@@ -118,7 +118,8 @@ class RecommendationRollbackTest {
     private RecommendationManager manager(RecommendationDAO recommendations, MatchResultDAO matches,
                                           CriterionScoreDAO criteria) {
         return new RecommendationManager(recommendations, matches, criteria,
-                mock(StudyProfileManager.class), mock(TeamManager.class), mock(MatchingManager.class));
+                mock(StudyProfileManager.class), mock(TeamManager.class), mock(MatchingManager.class),
+                mock(ActivityManager.class));
     }
 
     private void assertNoRows(Connection connection, String sql, int recommendationId)

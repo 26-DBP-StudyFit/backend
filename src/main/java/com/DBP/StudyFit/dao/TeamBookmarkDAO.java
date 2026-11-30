@@ -2,7 +2,7 @@ package com.DBP.StudyFit.dao;
 
 import com.DBP.StudyFit.JDBCUtil;
 import com.DBP.StudyFit.domain.RegionCode;
-import com.DBP.StudyFit.domain.Study_Category;
+import com.DBP.StudyFit.domain.StudyCategory;
 import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.TeamBookmark;
 import org.springframework.stereotype.Repository;
@@ -29,7 +29,7 @@ public class TeamBookmarkDAO {
         Team team = new Team();
         team.setTeamId(rs.getInt("team_id"));
         team.setTitle(rs.getString("title"));
-        team.setStudyCategory(Study_Category.valueOf(rs.getString("study_category")));
+        team.setStudyCategory(StudyCategory.valueOf(rs.getString("study_category")));
         team.setRegionCode(RegionCode.valueOf(rs.getString("region_code")));
         team.setStudyDay(DayOfWeek.valueOf(rs.getString("preferred_days")));
         team.setPreferredStartTime(toLocalTime(rs.getString("preferred_start_time")));
