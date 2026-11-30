@@ -33,25 +33,40 @@ public class ActivityManager {
         this.goalDAO = goalDAO;
     }
 
-    /**
-     * 팀에서 한 팀원의 활동 지표를 계산한다.
-     * 출석은 그 팀에서 내가 기록된 출석, 목표는 그 팀의 팀 목표 전체와 내 개인 목표가 대상이다.
-     * 기록이 없는 지표는 null(미집계)이고, 그 지표로 만드는 활동 점수도 null 이다.
-     *
-     * @throws IllegalArgumentException teamId 또는 userId 가 null 인 경우
-     * @throws IllegalStateException    DB 오류
-     */
     public ActivityMetrics calculateActivityMetrics(Integer teamId, Integer userId) {
         if (teamId == null || userId == null) {
             throw new IllegalArgumentException("팀 ID와 회원 ID가 필요합니다.");
         }
 
+        return summarize(attendanceDAO.findByTeamAndUser(teamId, userId),
+                goalDAO.findForActivityMetrics(teamId, userId));
+    }
+
+    /**
+     * 회원이 참여한 모든 팀의 활동을 합친 활동 지표를 계산한다. (FR-D-07, 후보자 적합도 확인용)
+     * 팀 소속 여부와 상관없이 쓸 수 있다. 출석은 회원이 기록된 모든 팀의 출석,
+     * 목표는 회원이 속한 모든 팀의 팀 목표와 회원의 개인 목표가 대상이다.
+     * 기록이 없는 지표는 null(미집계)이고, 기록이 전혀 없으면 hasHistory 가 false 이다.
+     *
+     * @throws IllegalArgumentException userId 가 null 인 경우
+     * @throws IllegalStateException    DB 오류
+     */
+    public ActivityMetrics calculateOverallActivityMetrics(Integer userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("회원 ID가 필요합니다.");
+        }
+
+        return summarize(attendanceDAO.findByUser(userId),
+                goalDAO.findForActivityMetricsByUser(userId));
+    }
+
+    // 출석·목표 목록을 지표로 바꾼다. 계산 규칙은 ActivityMetrics 도메인에 있다.
+    private ActivityMetrics summarize(List<Attendance> attendances, List<Goal> goals) {
         List<AttendanceStatus> statuses = new ArrayList<>();
-        for (Attendance attendance : attendanceDAO.findByTeamAndUser(teamId, userId)) {
+        for (Attendance attendance : attendances) {
             statuses.add(attendance.getStatus());
         }
 
-        List<Goal> goals = goalDAO.findForActivityMetrics(teamId, userId);
         int achieved = 0;
         for (Goal goal : goals) {
             if (goal.isCompleted()) {
