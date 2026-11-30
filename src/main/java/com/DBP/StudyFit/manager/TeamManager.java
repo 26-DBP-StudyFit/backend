@@ -37,9 +37,14 @@ public class TeamManager {
             conn.setAutoCommit(false);
             try {
                 int teamId = teamDAO.createTeam(conn, team);
-                teamMemberDAO.insertLeader(conn, teamId, userId);
 
-                conn.commit();   // 둘 다 성공 → 반영
+                int inserted = teamMemberDAO.insertLeader(conn, teamId, userId);
+                if (inserted != 1) {
+                    throw new IllegalStateException("팀장 등록에 실패했습니다.");
+                }
+
+                conn.commit();
+
                 return teamId;
             } catch (SQLException | RuntimeException e) {
                 conn.rollback(); // 실패 → 팀도 팀장 등록도 취소
