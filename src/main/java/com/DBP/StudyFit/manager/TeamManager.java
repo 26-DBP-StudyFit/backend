@@ -93,6 +93,23 @@ public class TeamManager {
         return member;
     }
 
+    // 팀 상세용
+    public Team getTeam(int teamId) {
+        Team team = teamDAO.findTeamById(teamId);
+        if (team == null) {
+            throw new IllegalStateException("존재하지 않는 팀입니다.");
+        }
+        return team;
+    }
+
+    // 이미 팀원인 지 검사
+    public boolean isMember(List<TeamMember> members, Integer userId) {
+        if (userId == null) {
+            return false;
+        }
+        return members.stream().anyMatch(m -> userId.equals(m.getMemberId()));
+    }
+
     // 팀 목록·검색
     // 매개변수는 검색 조건
     public List<Team> searchTeams(String keyword, StudyCategory category, RegionCode region,
