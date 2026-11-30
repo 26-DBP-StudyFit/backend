@@ -3,6 +3,7 @@ package com.DBP.StudyFit.domain;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public class Team {
     private int teamId;
@@ -15,7 +16,7 @@ public class Team {
     private LocalTime preferredEndTime;
     private LocalDateTime createdAt;
     private String description;
-    private Long temperature;
+    private Double temperature;
 
     // 기본 생성자
     public Team() {
@@ -26,7 +27,7 @@ public class Team {
 
     public Team(int teamId, String title, RegionCode regionCode, StudyCategory studyCategory,
                 int recruitCount, DayOfWeek studyDay, LocalTime preferredStartTime, LocalTime preferredEndTime,
-                LocalDateTime createdAt, String description, Long temperature) {
+                LocalDateTime createdAt, String description, Double temperature) {
         this.teamId = teamId;
         this.title = title;
         this.regionCode = regionCode;
@@ -120,11 +121,11 @@ public class Team {
         this.description = description;
     }
 
-    public Long getTemperature() {
+    public Double getTemperature() {
         return temperature;
     }
 
-    public void setTemperature(Long temperature) {
+    public void setTemperature(Double temperature) {
         this.temperature = temperature;
     }
 }

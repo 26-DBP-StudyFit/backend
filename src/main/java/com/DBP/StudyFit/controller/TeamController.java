@@ -6,7 +6,6 @@ import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.TeamMember;
 import com.DBP.StudyFit.domain.User;
 import com.DBP.StudyFit.manager.TeamManager;
-
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +15,8 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
+
+import static com.DBP.StudyFit.controller.UserController.SESSION_USER;
 
 @Controller
 public class TeamController {
@@ -27,24 +28,35 @@ public class TeamController {
         this.teamManager = teamManager;
     }
 
-    private static final String SESSION_USER = "loginUser";
+    private static final String LOGIN_REDIRECT = "redirect:/user/login";
+    private static final String CREATE_VIEW = "team/createForm";
     private static final String DETAIL_VIEW = "team/detail";
 
     //팀 생성
     @PostMapping("/teams")
     public String createTeam(@ModelAttribute Team team,
-                             @SessionAttribute(name = UserController.SESSION_USER, required = false) User user) {
+                             @SessionAttribute(name = SESSION_USER, required = false) User user,
+                             RedirectAttributes ra) {
         if (user == null) {
-            return "로그인이 필요합니다.";
+            return LOGIN_REDIRECT;
         }
 
         try {
-            teamManager.createTeam(team, user.getUserId());
-            return "팀 생성 완료";
+            int teamId = teamManager.createTeam(team, user.getUserId());
+            ra.addFlashAttribute("message", "팀을 만들었어요.");
+            return "redirect:/teams/" + teamId;
         } catch (SQLException | RuntimeException e) {
-            e.printStackTrace();
-            return "팀 생성 실패";
+            ra.addFlashAttribute("errorMessage", "팀 생성 중 오류가 발생했습니다.");
+            return "redirect:/teams/new";
         }
+    }
+
+    @GetMapping("/teams/new")
+    public String showCreateForm(@SessionAttribute(name = SESSION_USER, required = false) User user) {
+        if (user == null) {
+            return LOGIN_REDIRECT;
+        }
+        return CREATE_VIEW;
     }
 
     // 팀 상세 (가입 전·비팀원)

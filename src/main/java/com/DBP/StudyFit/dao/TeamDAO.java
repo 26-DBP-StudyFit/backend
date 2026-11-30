@@ -40,7 +40,7 @@ public class TeamDAO {
     private Team map(ResultSet rs) throws SQLException {
         Team team = mapRecruitment(rs);
         team.setDescription(rs.getString("description"));
-        team.setTemperature(rs.getLong("temperature"));
+        team.setTemperature(rs.getDouble("temperature"));
         return team;
     }
 
