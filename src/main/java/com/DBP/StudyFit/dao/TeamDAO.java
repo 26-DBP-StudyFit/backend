@@ -273,4 +273,49 @@ public class TeamDAO {
         }
         return 0;
     }
+
+    // 최신 생성순으로 팀 목록 및 검색
+    public List<Team> searchTeams(Connection conn, String keyword, StudyCategory category,
+                                  RegionCode region, boolean recruitingOnly) throws SQLException {
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT t.team_id, t.title, t.study_category, t.recruit_count, t.region_code, ");
+        sql.append("       t.preferred_days, t.preferred_start_time, t.preferred_end_time, t.created_at, ");
+        sql.append("       t.description, t.temperature ");
+        sql.append("FROM team t WHERE 1 = 1 ");
+
+        List<String> params = new ArrayList<>();
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append("AND (LOWER(t.title) LIKE ? OR LOWER(t.description) LIKE ?) ");
+            String like = "%" + keyword.trim().toLowerCase() + "%";
+            params.add(like);
+            params.add(like);
+        }
+        if (category != null) {
+            sql.append("AND t.study_category = ? ");
+            params.add(category.name());
+        }
+        if (region != null) {
+            sql.append("AND t.region_code = ? ");
+            params.add(region.name());
+        }
+        if (recruitingOnly) {
+            sql.append("AND (SELECT COUNT(*) FROM team_member tm ");
+            sql.append("     JOIN member m ON m.member_id = tm.member_id ");
+            sql.append("     WHERE tm.team_id = t.team_id AND m.status = 'A') < t.recruit_count ");
+        }
+        sql.append("ORDER BY t.created_at DESC, t.team_id DESC");
+
+        List<Team> teams = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setString(i + 1, params.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    teams.add(map(rs));
+                }
+            }
+        }
+        return teams;
+    }
 }
