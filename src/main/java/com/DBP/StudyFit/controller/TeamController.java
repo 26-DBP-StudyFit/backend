@@ -1,9 +1,11 @@
 package com.DBP.StudyFit.controller;
 
 import com.DBP.StudyFit.domain.Team;
+import com.DBP.StudyFit.domain.User;
 import com.DBP.StudyFit.manager.TeamManager;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+
+import java.sql.SQLException;
 
 @RestController
 public class TeamController {
@@ -15,22 +17,20 @@ public class TeamController {
     }
 
 
-    // 팀 생성 컨트롤러
+    //팀 생성
     @PostMapping("/teams")
-    public String createTeam(@ModelAttribute Team team) {
-        int createdId = teamManager.createTeam(team);
-
-        if (createdId < 0) {
-            return "팀 생성 실패";
+    public String createTeam(@ModelAttribute Team team,
+                             @SessionAttribute(name = UserController.SESSION_USER, required = false) User user) {
+        if (user == null) {
+            return "로그인이 필요합니다.";
         }
 
-        return "팀 생성 완료";
+        try {
+            teamManager.createTeam(team, user.getUserId());
+            return "팀 생성 완료";
+        } catch (SQLException | RuntimeException e) {
+            e.printStackTrace();
+            return "팀 생성 실패";
+        }
     }
-
-    // 팀 상세 조회 요청
-//    @GetMapping("/teams/{teamId}")
-//    public String showTeamDetail(@PathVariable int teamId, Model model) {
-//        model.addAttribute("team", teamManager.findTeam(teamId));
-//        return "team/detail";
-//    }
 }

@@ -23,11 +23,34 @@ public class TeamManager {
         this.teamMemberDAO = teamMemberDAO;
     }
 
-    public int createTeam(Team team) {
+    public int createTeam(Team team, int userId) throws SQLException {
+        /* 한 트랜잭션으로
+         *  1) team INSERT
+         *  2) 생성자를 team_member에 LEADER로 INSERT
+         * 하나라도 실패하면(SQLException, RuntimeException 모두) 둘 다 rollback 한다.
+         */
         if (team == null) {
-            return -1;
+            throw new IllegalArgumentException("팀 정보가 없습니다.");
         }
-        return teamDAO.createTeam(team);
+
+        try (Connection conn = new JDBCUtil().getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                int teamId = teamDAO.createTeam(conn, team);
+
+                int inserted = teamMemberDAO.insertLeader(conn, teamId, userId);
+                if (inserted != 1) {
+                    throw new IllegalStateException("팀장 등록에 실패했습니다.");
+                }
+
+                conn.commit();
+
+                return teamId;
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback(); // 실패 → 팀도 팀장 등록도 취소
+                throw e;
+            }
+        }
     }
 
     public Team findTeam(int teamId) {

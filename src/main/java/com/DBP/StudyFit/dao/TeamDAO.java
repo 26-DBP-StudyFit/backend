@@ -61,61 +61,42 @@ public class TeamDAO {
     }
 
     // 팀 생성
-    public int createTeam(Team team) {
-        int newTeamId = -1;
+    // Connection은 TeamManager가 관리함 (commit / rollback / close 는 Manager에서)
+    // 생성된 team_id를 반환하고 team 객체에도 채움
+    public int createTeam(Connection conn, Team team) throws SQLException {
+        int newTeamId;
 
-        try {
-            // 오라클 시퀀스에서 다음 팀 ID 조회
-            String seqQuery = "SELECT seq_team.NEXTVAL FROM dual";
-            jdbcUtil.setSqlAndParameters(seqQuery, null);
-
-            ResultSet rs = jdbcUtil.executeQuery();
-            if (rs.next()) {
-                newTeamId = rs.getInt(1);
+        // 오라클 시퀀스에서 다음 팀 ID 조회
+        String seqQuery = "SELECT seq_team.NEXTVAL FROM dual";
+        try (PreparedStatement ps = conn.prepareStatement(seqQuery);
+             ResultSet rs = ps.executeQuery()) {
+            if (!rs.next()) {
+                throw new SQLException("팀 ID를 발급하지 못했습니다.");
             }
-
-            StringBuffer insert = new StringBuffer();
-            insert.append("INSERT INTO team ");
-            insert.append("(team_id, title, study_category, recruit_count, region_code, preferred_days, preferred_start_time, preferred_end_time, created_at, description, temperature) ");
-            insert.append("VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSDATE, ?, ?)");
-
-//            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
-//
-//            String startTimeStr = team.getPreferredStartTime() != null
-//                    ? team.getPreferredStartTime().format(timeFormatter)
-//                    : null;
-//            String endTimeStr = team.getPreferredEndTime() != null
-//                    ? team.getPreferredEndTime().format(timeFormatter)
-//                    : null;
-
-            Object[] parameters = new Object[]{
-                    newTeamId,
-                    team.getTitle(),
-                    team.getStudyCategory().name(),
-                    team.getRecruitCount(),
-                    team.getRegionCode().name(),
-                    team.getStudyDay().name(),
-                    toTimeString(team.getPreferredStartTime()),
-                    toTimeString(team.getPreferredEndTime()),
-                    team.getDescription(),
-                    team.getTemperature()
-            };
-
-            jdbcUtil.setSqlAndParameters(insert.toString(), parameters);
-            jdbcUtil.executeUpdate();
-            jdbcUtil.commit();
-
-            team.setTeamId(newTeamId);
-            return newTeamId;
-
-        } catch (Exception ex) {
-            jdbcUtil.rollback();
-            ex.printStackTrace();
-        } finally {
-            jdbcUtil.close();
+            newTeamId = rs.getInt(1);
         }
 
-        return -1;
+        StringBuffer insert = new StringBuffer();
+        insert.append("INSERT INTO team ");
+        insert.append("(team_id, title, study_category, recruit_count, region_code, preferred_days, preferred_start_time, preferred_end_time, created_at, description, temperature) ");
+        insert.append("VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSDATE, ?, ?)");
+
+        try (PreparedStatement ps = conn.prepareStatement(insert.toString())) {
+            ps.setInt(1, newTeamId);
+            ps.setString(2, team.getTitle());
+            ps.setString(3, team.getStudyCategory().name());
+            ps.setInt(4, team.getRecruitCount());
+            ps.setString(5, team.getRegionCode().name());
+            ps.setString(6, team.getStudyDay().name());
+            ps.setString(7, toTimeString(team.getPreferredStartTime())); // LocalTime -> "HH:mm"
+            ps.setString(8, toTimeString(team.getPreferredEndTime()));   // LocalTime -> "HH:mm"
+            ps.setString(9, team.getDescription());
+            ps.setObject(10, team.getTemperature());
+            ps.executeUpdate();
+        }
+
+        team.setTeamId(newTeamId);
+        return newTeamId;
     }
 
     // ID로 조회
