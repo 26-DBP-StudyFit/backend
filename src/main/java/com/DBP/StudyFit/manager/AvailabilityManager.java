@@ -122,10 +122,11 @@ public class AvailabilityManager {
         }
 
         // 팀원별 가능 시간 (등록하지 않은 팀원은 키가 없다)
-        Map<Integer, List<CommonTimeSlot>> slotsByMember = new LinkedHashMap<>();
+        Map<Long, List<CommonTimeSlot>> slotsByMember = new LinkedHashMap<>();
         for (Availability a : saved) {
+            long memberId = a.getTeamMember().getMemberId().longValue();
             slotsByMember
-                    .computeIfAbsent(a.getTeamMember().getMemberId(), k -> new ArrayList<>())
+                    .computeIfAbsent(memberId, k -> new ArrayList<>())
                     .add(CommonTimeSlot.from(a));
         }
 
