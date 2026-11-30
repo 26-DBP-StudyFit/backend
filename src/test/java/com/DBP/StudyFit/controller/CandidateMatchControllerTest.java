@@ -95,7 +95,7 @@ class CandidateMatchControllerTest {
 
         mvc.perform(get(MATCH, TEAM_ID, CANDIDATE_ID).sessionAttr(UserController.SESSION_USER, leader))
                 .andExpect(model().attribute("criterionReasons",
-                        hasEntry("STUDY_TIME", "팀원의 유효 응답 1건과 비교한 점수의 평균입니다.")));
+                        hasEntry("STUDY_TIME", "후보 아침형 · 팀은 아침형 1명")));
     }
 
     @Test
