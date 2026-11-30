@@ -299,7 +299,9 @@ public class TeamDAO {
             params.add(region.name());
         }
         if (recruitingOnly) {
-            sql.append("AND (SELECT COUNT(*) FROM team_member tm WHERE tm.team_id = t.team_id) < t.recruit_count ");
+            sql.append("AND (SELECT COUNT(*) FROM team_member tm ");
+            sql.append("     JOIN member m ON m.member_id = tm.member_id ");
+            sql.append("     WHERE tm.team_id = t.team_id AND m.status = 'A') < t.recruit_count ");
         }
         sql.append("ORDER BY t.created_at DESC, t.team_id DESC");
 
