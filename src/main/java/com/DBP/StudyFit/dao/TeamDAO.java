@@ -120,24 +120,22 @@ public class TeamDAO {
 
     // ID로 조회
     public Team findTeamById(int teamId) {
-        StringBuffer query = new StringBuffer();
-        query.append("SELECT team_id, title, study_category, recruit_count, region_code, ");
-        query.append("preferred_days, preferred_start_time, preferred_end_time, created_at, description, temperature ");
-        query.append("FROM team WHERE team_id = ?");
-
-        jdbcUtil.setSqlAndParameters(query.toString(), new Object[]{teamId});
+        JDBCUtil queryUtil = new JDBCUtil();
+        String sql = "SELECT team_id, title, study_category, recruit_count, region_code, "
+                + "preferred_days, preferred_start_time, preferred_end_time, "
+                + "created_at, description, temperature "
+                + "FROM team WHERE team_id = ?";
+        queryUtil.setSqlAndParameters(sql, new Object[]{teamId});
 
         try {
-            ResultSet rs = jdbcUtil.executeQuery();
-            if (rs.next()) {
-                return map(rs);
-            }
+            ResultSet rs = queryUtil.executeQuery();
+            return rs != null && rs.next() ? map(rs) : null;
         } catch (Exception ex) {
             ex.printStackTrace();
+            return null;
         } finally {
-            jdbcUtil.close();
+            queryUtil.close();
         }
-        return null;
     }
 
     // 팀 전체 조회
