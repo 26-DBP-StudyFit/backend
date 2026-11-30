@@ -1,11 +1,15 @@
 package com.DBP.StudyFit.controller;
 
+import com.DBP.StudyFit.domain.GoalScope;
 import com.DBP.StudyFit.domain.RegionCode;
 import com.DBP.StudyFit.domain.StudyCategory;
 import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.TeamMember;
 import com.DBP.StudyFit.domain.User;
+import com.DBP.StudyFit.manager.GoalManager;
+import com.DBP.StudyFit.manager.JoinApplicationManager;
 import com.DBP.StudyFit.manager.TeamManager;
+import com.DBP.StudyFit.manager.TeamScheduleManager;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -22,10 +26,17 @@ import static com.DBP.StudyFit.controller.UserController.SESSION_USER;
 public class TeamController {
 
     private final TeamManager teamManager;
+    private final TeamScheduleManager teamScheduleManager;
+    private final GoalManager goalManager;
+    private final JoinApplicationManager joinApplicationManager;
     private static final String LIST_VIEW = "team/list";
 
-    public TeamController(TeamManager teamManager) {
+    public TeamController(TeamManager teamManager, TeamScheduleManager teamScheduleManager,
+                          GoalManager goalManager, JoinApplicationManager joinApplicationManager) {
         this.teamManager = teamManager;
+        this.teamScheduleManager = teamScheduleManager;
+        this.goalManager = goalManager;
+        this.joinApplicationManager = joinApplicationManager;
     }
 
     private static final String LOGIN_REDIRECT = "redirect:/user/login";
@@ -59,7 +70,7 @@ public class TeamController {
         return CREATE_VIEW;
     }
 
-    // 팀 상세 (가입 전·비팀원)
+    // 팀 상세 (비팀원) / 팀 홈 (팀원) - 같은 주소, 같은 view(team/detail.jsp)에서 isMember로 나눔
     @GetMapping("/teams/{teamId}")
     public String showTeamDetail(@PathVariable int teamId,
                                  @SessionAttribute(name = SESSION_USER, required = false) User user,
@@ -72,13 +83,26 @@ public class TeamController {
             model.addAttribute("members", members);                 // 팀장 먼저 정렬됨, m.user.name 에 이름
             model.addAttribute("memberCount", members.size());
             model.addAttribute("full", members.size() >= team.getRecruitCount());
-            model.addAttribute("isMember",
-                    teamManager.isMember(members, user == null ? null : user.getUserId()));
+
+            Integer userId = user == null ? null : user.getUserId();
+            boolean isMember = teamManager.isMember(members, userId);
+            model.addAttribute("isMember", isMember);
+
+            // 팀원이면 팀 홈(캘린더·체크리스트·가입 승인)에 쓸 정보를 더 넣는다
+            if (isMember) {
+                boolean isLeader = teamManager.isLeader(members, userId);
+                model.addAttribute("isLeader", isLeader);
+                model.addAttribute("schedules", teamScheduleManager.getSchedules(teamId, userId));
+                model.addAttribute("goals", goalManager.getGoals(teamId, GoalScope.TEAM, userId));
+                if (isLeader) {
+                    model.addAttribute("applications",
+                            joinApplicationManager.getPendingApplications(teamId, userId));
+                }
+            }
         } catch (IllegalStateException e) {
             ra.addFlashAttribute("errorMessage", e.getMessage());
             return "redirect:/teams";
         }
-        // isMember이면 팀 홈으로
         return DETAIL_VIEW;
     }
 

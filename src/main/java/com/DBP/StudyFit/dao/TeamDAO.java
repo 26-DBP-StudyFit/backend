@@ -275,6 +275,27 @@ public class TeamDAO {
     }
 
     // 최신 생성순으로 팀 목록 및 검색
+    // 내가 가입한 팀 목록 (홈 화면용, 최근 가입순)
+    public List<Team> findTeamsByMemberId(Connection conn, int memberId) throws SQLException {
+        String sql = "SELECT t.team_id, t.title, t.study_category, t.recruit_count, t.region_code, "
+                + "t.preferred_days, t.preferred_start_time, t.preferred_end_time, t.created_at, "
+                + "t.description, t.temperature "
+                + "FROM team t JOIN team_member tm ON tm.team_id = t.team_id "
+                + "WHERE tm.member_id = ? "
+                + "ORDER BY tm.joined_at DESC, t.team_id DESC";
+
+        List<Team> teams = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, memberId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    teams.add(map(rs));
+                }
+            }
+        }
+        return teams;
+    }
+
     public List<Team> searchTeams(Connection conn, String keyword, StudyCategory category,
                                   RegionCode region, boolean recruitingOnly) throws SQLException {
         StringBuilder sql = new StringBuilder();

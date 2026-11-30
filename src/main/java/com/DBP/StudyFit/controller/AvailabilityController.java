@@ -55,7 +55,7 @@ public class AvailabilityController {
         this.availabilityManager = availabilityManager;
     }
 
-    /** 요일 선택 목록 (MONDAY → 월). View 가 select 를 만들 때 쓴다. */
+    // 요일 선택 목록 (MONDAY → 월). View 가 select 를 만들 때 쓴다.
     @ModelAttribute("dayOptions")
     public Map<String, String> dayOptions() {
         Map<String, String> options = new LinkedHashMap<>();
@@ -65,7 +65,6 @@ public class AvailabilityController {
         return options;
     }
 
-    // ---------------------------------------------------------------- 편집 화면 조회
 
     @GetMapping("/edit")
     public String edit(@RequestParam Integer teamId,
@@ -83,8 +82,6 @@ public class AvailabilityController {
         model.addAttribute("form", form);
         return "availability/edit";
     }
-
-    // ---------------------------------------------------------------- 저장
 
     @PostMapping("/save")
     public String save(@RequestParam Integer teamId,
@@ -155,7 +152,7 @@ public class AvailabilityController {
         return "error/message";
     }
 
-    /** 조회 중 DB 오류 (저장 오류는 save() 안에서 처리). SQL 상세는 노출하지 않는다. */
+    // 조회 중 DB 오류 (저장 오류는 save() 안에서 처리). SQL 상세는 노출하지 않는다.
     @ExceptionHandler(IllegalStateException.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public String handleDbFailure(IllegalStateException e, Model model) {

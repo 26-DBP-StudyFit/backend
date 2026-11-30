@@ -110,6 +110,23 @@ public class TeamManager {
         return members.stream().anyMatch(m -> userId.equals(m.getMemberId()));
     }
 
+    // 팀장인지 검사 (isMember와 같은 방식)
+    public boolean isLeader(List<TeamMember> members, Integer userId) {
+        if (userId == null) {
+            return false;
+        }
+        return members.stream().anyMatch(m -> userId.equals(m.getMemberId()) && m.isLeader());
+    }
+
+    // 내가 가입한 팀 목록 (홈 화면용)
+    public List<Team> findMyTeams(int userId) {
+        try (Connection conn = new JDBCUtil().getConnection()) {
+            return teamDAO.findTeamsByMemberId(conn, userId);
+        } catch (SQLException e) {
+            throw new IllegalStateException("내 팀 목록을 불러오지 못했습니다.", e);
+        }
+    }
+
     // 팀 목록·검색
     // 매개변수는 검색 조건
     public List<Team> searchTeams(String keyword, StudyCategory category, RegionCode region,

@@ -126,6 +126,7 @@ public class GoalController {
     @PostMapping("/achievement")
     public String updateAchievement(@RequestParam Integer goalId,
                                     @RequestParam boolean achieved,
+                                    @RequestParam(required = false) String returnTo,
                                     @SessionAttribute(name = SESSION_USER, required = false) User user,
                                     RedirectAttributes redirectAttributes) {
         if (user == null) {
@@ -141,10 +142,16 @@ public class GoalController {
 
         goalManager.updateAchievement(goalId, achieved);
 
-        redirectAttributes.addAttribute("teamId", teamId);
-        redirectAttributes.addAttribute("scope", goal.getScope().name());
         redirectAttributes.addFlashAttribute("savedMessage",
                 achieved ? "목표를 달성으로 표시했습니다." : "목표를 진행 중으로 되돌렸습니다.");
+
+        // 홈의 체크리스트에서 눌렀으면 홈으로 돌아간다 (정해 둔 값만 허용)
+        if ("main".equals(returnTo)) {
+            return "redirect:/main";
+        }
+
+        redirectAttributes.addAttribute("teamId", teamId);
+        redirectAttributes.addAttribute("scope", goal.getScope().name());
         return "redirect:/goal/list";
     }
 
