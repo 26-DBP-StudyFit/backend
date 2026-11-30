@@ -3,7 +3,6 @@ package com.DBP.StudyFit.controller;
 import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.User;
 import com.DBP.StudyFit.manager.TeamManager;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.sql.SQLException;
