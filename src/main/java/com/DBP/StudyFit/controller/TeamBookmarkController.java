@@ -2,6 +2,7 @@ package com.DBP.StudyFit.controller;
 
 import com.DBP.StudyFit.domain.User;
 import com.DBP.StudyFit.manager.TeamBookmarkManager;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -63,6 +64,8 @@ public class TeamBookmarkController {
     @PostMapping("/teams/{teamId}/bookmark/delete")
     public String removeBookmark(@PathVariable int teamId,
                                  @SessionAttribute(name = SESSION_USER, required = false) User user,
+                                 @RequestHeader(value = "Referer", required = false) String referer,
+                                 HttpServletRequest request,
                                  RedirectAttributes ra) {
         if (user == null) return LOGIN_REDIRECT;
 
@@ -75,6 +78,17 @@ public class TeamBookmarkController {
             ra.addFlashAttribute("errorMessage", "처리 중 오류가 발생했습니다.");
         }
 
+        if (referer != null) {
+            try {
+                URI uri = new URI(referer);
+                if ((request.getContextPath() + "/teams").equals(uri.getPath())) {
+                    String query = uri.getRawQuery();
+                    return query == null ? "redirect:/teams" : "redirect:/teams?" + query;
+                }
+            } catch (URISyntaxException e) {
+                // 파싱 실패 시 찜 목록으로 돌아감
+            }
+        }
         return "redirect:/my/bookmarks";
     }
 

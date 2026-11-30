@@ -55,8 +55,8 @@
                 </div>
               </div>
               <c:set var="saved" value="${not empty bookmarkedTeamIds[team.teamId]}"/>
-              <form class="inline" method="post" action="${ctx}/teams/${team.teamId}/bookmark">
-                <button type="submit" class="btn ${saved ? '' : 'outline'}" aria-pressed="${saved}" ${saved ? 'disabled' : ''}><svg width="18" height="18" viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>${saved ? '찜함' : '찜 신청'}</button>
+              <form class="inline" method="post" action="${ctx}/teams/${team.teamId}/bookmark${saved ? '/delete' : ''}">
+                <button type="submit" class="btn ${saved ? '' : 'outline'}" aria-pressed="${saved}"><svg width="18" height="18" viewBox="0 0 24 24" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>${saved ? '찜함' : '찜 신청'}</button>
               </form>
             </div>
           </c:forEach>
