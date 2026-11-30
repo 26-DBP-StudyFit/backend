@@ -3,6 +3,8 @@ package com.DBP.StudyFit.controller;
 import com.DBP.StudyFit.dao.JoinApplicationDAO;
 import com.DBP.StudyFit.dao.TeamDAO;
 import com.DBP.StudyFit.dao.TeamMemberDAO;
+import com.DBP.StudyFit.domain.ActivityMetrics;
+import com.DBP.StudyFit.domain.AttendanceStatus;
 import com.DBP.StudyFit.domain.JoinApplication;
 import com.DBP.StudyFit.domain.JoinApplicationStatus;
 import com.DBP.StudyFit.domain.StudyProfile;
@@ -10,6 +12,7 @@ import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.TeamMember;
 import com.DBP.StudyFit.domain.TeamMemberRole;
 import com.DBP.StudyFit.domain.User;
+import com.DBP.StudyFit.manager.ActivityManager;
 import com.DBP.StudyFit.manager.CandidateMatchManager;
 import com.DBP.StudyFit.manager.JoinApplicationManager;
 import com.DBP.StudyFit.manager.MatchingManager;
@@ -53,6 +56,7 @@ class CandidateMatchControllerTest {
     private final TeamManager teams = mock(TeamManager.class);
     private final UserManager users = mock(UserManager.class);
     private final StudyProfileManager profiles = mock(StudyProfileManager.class);
+    private final ActivityManager activities = mock(ActivityManager.class);
     private final User leader = new User();
     private MockMvc mvc;
 
@@ -60,7 +64,7 @@ class CandidateMatchControllerTest {
     void setUp() throws Exception {
         JoinApplicationManager joins = new JoinApplicationManager(applications, members, mock(TeamDAO.class));
         CandidateMatchManager matches = new CandidateMatchManager(
-                joins, teams, users, profiles, new MatchingManager(profiles, teams));
+                joins, teams, users, profiles, new MatchingManager(profiles, teams), activities);
         mvc = MockMvcBuilders.standaloneSetup(
                 new JoinApplicationController(joins, matches), new CandidateMatchController(matches)).build();
 
@@ -108,11 +112,50 @@ class CandidateMatchControllerTest {
     }
 
     @Test
+    void bothPagesApplyTheSameAvailableActivityScore() throws Exception {
+        givenApplication(JoinApplicationStatus.PENDING);
+        when(profiles.findProfile(CANDIDATE_ID)).thenReturn(
+                new StudyProfile(CANDIDATE_ID, "M", null, null, null, null, null));
+        when(profiles.findProfile(LEADER_ID)).thenReturn(
+                new StudyProfile(LEADER_ID, "M", null, null, null, null, null));
+
+        when(activities.calculateOverallActivityMetrics(CANDIDATE_ID))
+                .thenReturn(ActivityMetrics.calculate(List.of(AttendanceStatus.ABSENT), 1, 0));
+        expectDisplayedScore(67);
+
+        when(activities.calculateOverallActivityMetrics(CANDIDATE_ID))
+                .thenReturn(ActivityMetrics.calculate(List.of(AttendanceStatus.ABSENT), 0, 0));
+        expectDisplayedScore(100);
+    }
+
+    @Test
+    void candidateActivityModelDistinguishesZeroFromMissing() throws Exception {
+        givenApplication(JoinApplicationStatus.PENDING);
+        when(activities.calculateOverallActivityMetrics(CANDIDATE_ID))
+                .thenReturn(ActivityMetrics.calculate(List.of(AttendanceStatus.ABSENT), 1, 0),
+                        ActivityMetrics.calculate(List.of(AttendanceStatus.PRESENT), 0, 0),
+                        ActivityMetrics.calculate(List.of(), 0, 0));
+
+        mvc.perform(get(MATCH, TEAM_ID, CANDIDATE_ID).sessionAttr(UserController.SESSION_USER, leader))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("candidateActivityMetrics", hasProperty("attendanceRate", is(0.0))))
+                .andExpect(model().attribute("candidateActivityMetrics", hasProperty("goalAchievementRate", is(0.0))))
+                .andExpect(model().attribute("candidateActivityMetrics", hasProperty("activityScore", is(0.0))));
+        mvc.perform(get(MATCH, TEAM_ID, CANDIDATE_ID).sessionAttr(UserController.SESSION_USER, leader))
+                .andExpect(model().attribute("candidateActivityMetrics", hasProperty("attendanceRate", is(1.0))))
+                .andExpect(model().attribute("candidateActivityMetrics", hasProperty("activityScore", nullValue())));
+        mvc.perform(get(MATCH, TEAM_ID, CANDIDATE_ID).sessionAttr(UserController.SESSION_USER, leader))
+                .andExpect(model().attribute("candidateActivityMetrics", hasProperty("attendanceRate", nullValue())))
+                .andExpect(model().attribute("candidateActivityMetrics", hasProperty("goalAchievementRate", nullValue())))
+                .andExpect(model().attribute("candidateActivityMetrics", hasProperty("activityScore", nullValue())));
+    }
+
+    @Test
     void anonymousRequestRedirectsToLogin() throws Exception {
         mvc.perform(get(MATCH, TEAM_ID, CANDIDATE_ID))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/user/login"));
-        verifyNoInteractions(applications, teams);
+        verifyNoInteractions(applications, teams, activities);
     }
 
     @Test
@@ -124,7 +167,7 @@ class CandidateMatchControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(view().name("error/message"))
                 .andExpect(model().attributeDoesNotExist("candidateName", "criterionScores"));
-        verifyNoInteractions(applications, teams);
+        verifyNoInteractions(applications, teams, activities);
     }
 
     @Test
@@ -139,7 +182,7 @@ class CandidateMatchControllerTest {
                 .andExpect(redirectedUrl("/teams/" + OTHER_TEAM_ID));
 
         verify(applications).findPendingCandidateApplication(OTHER_TEAM_ID, CANDIDATE_ID);
-        verifyNoInteractions(teams);
+        verifyNoInteractions(teams, activities);
     }
 
     @Test
@@ -151,6 +194,7 @@ class CandidateMatchControllerTest {
                 .andExpect(model().attribute("application", hasProperty("matchAvailable", is(false))));
         mvc.perform(get(MATCH, TEAM_ID, CANDIDATE_ID).sessionAttr(UserController.SESSION_USER, leader))
                 .andExpect(status().isNotFound());
+        verifyNoInteractions(activities);
     }
 
     private void givenApplication(JoinApplicationStatus status) {

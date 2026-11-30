@@ -4,6 +4,7 @@ import com.DBP.StudyFit.JDBCUtil;
 import com.DBP.StudyFit.dao.CriterionScoreDAO;
 import com.DBP.StudyFit.dao.MatchResultDAO;
 import com.DBP.StudyFit.dao.RecommendationDAO;
+import com.DBP.StudyFit.domain.ActivityMetrics;
 import com.DBP.StudyFit.domain.MatchResult;
 import com.DBP.StudyFit.domain.Recommendation;
 import com.DBP.StudyFit.domain.StudyProfile;
@@ -30,19 +31,22 @@ public class RecommendationManager {
     private final StudyProfileManager studyProfileManager;
     private final TeamManager teamManager;
     private final MatchingManager matchingManager;
+    private final ActivityManager activityManager;
 
     public RecommendationManager(RecommendationDAO recommendationDAO,
                                  MatchResultDAO matchResultDAO,
                                  CriterionScoreDAO criterionScoreDAO,
                                  StudyProfileManager studyProfileManager,
                                  TeamManager teamManager,
-                                 MatchingManager matchingManager) {
+                                 MatchingManager matchingManager,
+                                 ActivityManager activityManager) {
         this.recommendationDAO = recommendationDAO;
         this.matchResultDAO = matchResultDAO;
         this.criterionScoreDAO = criterionScoreDAO;
         this.studyProfileManager = studyProfileManager;
         this.teamManager = teamManager;
         this.matchingManager = matchingManager;
+        this.activityManager = activityManager;
     }
 
     public Page latestPage(int memberId) throws SQLException {
@@ -85,17 +89,33 @@ public class RecommendationManager {
     }
 
     public Outcome recommendTeams(int memberId) throws SQLException {
-        List<MatchResult> ranked = new ArrayList<>();
+        return recommendTeams(memberId, false);
+    }
+
+    public Outcome recommendTeams(int memberId, boolean activityHistoryApplied) throws SQLException {
+        StudyProfile profile;
+        List<Team> candidates;
         try (Connection connection = jdbc.getConnection()) {
-            StudyProfile profile = studyProfileManager.findProfile(connection, memberId);
+            profile = studyProfileManager.findProfile(connection, memberId);
             if (completedStudyType(profile) == null) {
                 return Outcome.SURVEY_REQUIRED;
             }
-            for (Team team : teamManager.findRecommendationCandidates(connection, memberId)) {
-                MatchResult result = matchingManager.calculateMatch(connection, profile, team)
-                        .getMatchResult();
-                if (result.getTotalScore() != null) {
-                    ranked.add(result);
+            candidates = teamManager.findRecommendationCandidates(connection, memberId);
+        }
+
+        List<MatchResult> ranked = new ArrayList<>();
+        if (!candidates.isEmpty()) {
+            ActivityMetrics activityMetrics = activityHistoryApplied
+                    ? activityManager.calculateOverallActivityMetrics(memberId)
+                    : null;
+
+            try (Connection connection = jdbc.getConnection()) {
+                for (Team team : candidates) {
+                    MatchResult result = matchingManager.calculateMatch(connection, profile, team, activityMetrics)
+                            .getMatchResult();
+                    if (result.getTotalScore() != null) {
+                        ranked.add(result);
+                    }
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.DBP.StudyFit.manager;
 
+import com.DBP.StudyFit.domain.ActivityMetrics;
 import com.DBP.StudyFit.domain.JoinApplication;
 import com.DBP.StudyFit.domain.JoinApplicationStatus;
 import com.DBP.StudyFit.domain.MatchResult;
@@ -25,18 +26,21 @@ public class CandidateMatchManager {
     private final UserManager userManager;
     private final StudyProfileManager studyProfileManager;
     private final MatchingManager matchingManager;
+    private final ActivityManager activityManager;
 
     public CandidateMatchManager(
             JoinApplicationManager joinApplicationManager,
             TeamManager teamManager,
             UserManager userManager,
             StudyProfileManager studyProfileManager,
-            MatchingManager matchingManager) {
+            MatchingManager matchingManager,
+            ActivityManager activityManager) {
         this.joinApplicationManager = joinApplicationManager;
         this.teamManager = teamManager;
         this.userManager = userManager;
         this.studyProfileManager = studyProfileManager;
         this.matchingManager = matchingManager;
+        this.activityManager = activityManager;
     }
 
     public Optional<MatchPage> evaluateCandidate(int teamId, int candidateId, int leaderId) {
@@ -63,8 +67,11 @@ public class CandidateMatchManager {
         Map<String, String> reasons = Map.of();
         Integer matchPercent = null;
 
+        ActivityMetrics activityMetrics = null;
         if (matchAvailable) {
-            MatchEvaluation evaluation = matchingManager.calculateMatch(candidate.getUserId(), team);
+            activityMetrics = activityManager.calculateOverallActivityMetrics(candidate.getUserId());
+            MatchEvaluation evaluation = matchingManager.calculateMatch(
+                    candidate.getUserId(), team, activityMetrics);
             matchResult = evaluation.getMatchResult();
             reasons = evaluation.getComparisons().stream()
                     .filter(comparison -> comparison.getScore() != null)
@@ -91,7 +98,7 @@ public class CandidateMatchManager {
                 matchAvailable,
                 matchPercent);
 
-        return new MatchPage(detail, team, matchResult, reasons);
+        return new MatchPage(detail, team, matchResult, reasons, activityMetrics);
     }
 
     private User findCandidate(int candidateId) {
@@ -106,6 +113,7 @@ public class CandidateMatchManager {
             ReceivedApplicationDetailDto application,
             Team team,
             MatchResult matchResult,
-            Map<String, String> criterionReasons
+            Map<String, String> criterionReasons,
+            ActivityMetrics activityMetrics
     ) { }
 }

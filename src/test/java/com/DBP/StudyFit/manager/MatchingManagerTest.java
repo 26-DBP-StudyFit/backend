@@ -19,6 +19,8 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
+import com.DBP.StudyFit.domain.ActivityMetrics;
+import com.DBP.StudyFit.domain.AttendanceStatus;
 import com.DBP.StudyFit.domain.MatchCriterion;
 import com.DBP.StudyFit.domain.MatchResult;
 import com.DBP.StudyFit.domain.ProfileComparison;
@@ -141,6 +143,33 @@ class MatchingManagerTest {
         assertTrue(result.getComparisons().stream().allMatch(item -> item.getScore() == null));
         assertEquals("M", comparison(result, MatchCriterion.STUDY_TIME).getMemberValue());
         assertTrue(comparison(result, MatchCriterion.STUDY_TIME).getTeamValues().isEmpty());
+    }
+
+    @Test
+    void includesRealZeroAndExcludesMissingActivityFromWeightedScore() throws SQLException {
+        Connection connection = mock(Connection.class);
+        StudyProfile profile = new StudyProfile(USER_ID, "M", null, null, null, null, "T");
+        StudyProfile teammate = new StudyProfile(2, "M", null, null, null, null, "A");
+        when(teams.findMembers(TEAM_ID)).thenReturn(List.of(member(2)));
+        when(teams.findMembers(connection, TEAM_ID)).thenReturn(List.of(member(2)));
+        when(profiles.findProfile(USER_ID)).thenReturn(profile);
+        when(profiles.findProfile(2)).thenReturn(teammate);
+        when(profiles.findProfile(connection, 2)).thenReturn(teammate);
+
+        MatchResult missing = manager.calculateMatch(USER_ID, team, ActivityMetrics.calculate(List.of(), 0, 0)).getMatchResult();
+        MatchResult zero = manager.calculateMatch(USER_ID, team, ActivityMetrics.calculate(List.of(AttendanceStatus.ABSENT), 1, 0)).getMatchResult();
+        MatchResult available = manager.calculateMatch(
+                connection, profile, team, ActivityMetrics.calculate(List.of(AttendanceStatus.PRESENT), 10, 7)).getMatchResult();
+
+        assertEquals(new BigDecimal("50.00"), missing.getTotalScore());
+        assertEquals(2, missing.getCriterionScores().size());
+        assertEquals(new BigDecimal("40.00"), zero.getTotalScore());
+        assertEquals(3, zero.getCriterionScores().size());
+        assertEquals("ACTIVITY_HISTORY", zero.getCriterionScores().getLast().getCriterionCode());
+        assertEquals(new BigDecimal("0.00"), zero.getCriterionScores().getLast().getScore());
+        assertEquals(new BigDecimal("57.00"), available.getTotalScore());
+        assertEquals("ACTIVITY_HISTORY", available.getCriterionScores().getLast().getCriterionCode());
+        assertEquals(new BigDecimal("85.00"), available.getCriterionScores().getLast().getScore());
     }
 
     @Test

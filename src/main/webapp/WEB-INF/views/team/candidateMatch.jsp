@@ -1,7 +1,7 @@
 <%--
   GET /leader/teams/{teamId}/candidates/{candidateId}/match
   모델: applicationId, candidateId, candidateName, studyProfile(선택), team,
-        matchPercent(선택), criterionScores, criterionReasons
+        matchPercent(선택), criterionScores, criterionReasons, candidateActivityMetrics(선택)
 --%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jsp" %>
@@ -38,24 +38,54 @@
   </div>
 </section>
 
-<c:if test="${not empty criterionScores}">
+<c:if test="${not empty criterionScores
+              and (fn:length(criterionScores) gt 1 or criterionScores[0].criterionCode ne 'ACTIVITY_HISTORY')}">
   <section class="card">
     <div class="card-title">항목별 적합도</div>
     <div>
       <c:forEach var="criterion" items="${criterionScores}">
         <c:set var="code" value="${criterion.criterionCode}"/>
-        <div class="crit">
-          <div class="name"><c:out value="${critKo[code]}" default="${code}"/></div>
-          <div>
-            <div class="bar"><i style="width:${criterion.score}%"></i></div>
-            <c:if test="${not empty criterionReasons[code]}">
-              <div class="note"><c:out value="${criterionReasons[code]}"/></div>
-            </c:if>
+        <c:if test="${code ne 'ACTIVITY_HISTORY'}">
+          <div class="crit">
+            <div class="name"><c:out value="${critKo[code]}" default="${code}"/></div>
+            <div>
+              <div class="bar"><i style="width:${criterion.score}%"></i></div>
+              <c:if test="${not empty criterionReasons[code]}">
+                <div class="note"><c:out value="${criterionReasons[code]}"/></div>
+              </c:if>
+            </div>
+            <div class="pct"><fmt:formatNumber value="${criterion.score}" maxFractionDigits="2"/>%</div>
           </div>
-          <div class="pct"><fmt:formatNumber value="${criterion.score}" maxFractionDigits="2"/>%</div>
-        </div>
+        </c:if>
       </c:forEach>
     </div>
+  </section>
+</c:if>
+
+<c:if test="${candidateActivityMetrics.attendanceRate ne null
+              or candidateActivityMetrics.goalAchievementRate ne null
+              or candidateActivityMetrics.activityScore ne null}">
+  <fmt:setLocale value="ko_KR" scope="page"/>
+  <section class="card">
+    <div class="card-title">후보 활동 지표</div>
+    <c:if test="${candidateActivityMetrics.attendanceRate ne null}">
+      <div class="kv">
+        <span>출석률</span>
+        <span><fmt:formatNumber value="${candidateActivityMetrics.attendanceRate}" type="percent" maxFractionDigits="2"/></span>
+      </div>
+    </c:if>
+    <c:if test="${candidateActivityMetrics.goalAchievementRate ne null}">
+      <div class="kv">
+        <span>목표 달성률</span>
+        <span><fmt:formatNumber value="${candidateActivityMetrics.goalAchievementRate}" type="percent" maxFractionDigits="2"/></span>
+      </div>
+    </c:if>
+    <c:if test="${candidateActivityMetrics.activityScore ne null}">
+      <div class="kv">
+        <span>활동 점수</span>
+        <span><fmt:formatNumber value="${candidateActivityMetrics.activityScore}" maxFractionDigits="2"/>점</span>
+      </div>
+    </c:if>
   </section>
 </c:if>
 

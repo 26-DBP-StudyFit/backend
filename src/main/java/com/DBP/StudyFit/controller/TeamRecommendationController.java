@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -49,13 +50,14 @@ public class TeamRecommendationController {
     @PostMapping
     public RedirectView recommendTeams(
             @SessionAttribute(name = UserController.SESSION_USER, required = false) User user,
+            @RequestParam(name = "activityHistoryApplied", defaultValue = "false") boolean activityHistoryApplied,
             RedirectAttributes flash) {
         if (user == null) {
             return seeOther("/user/login");
         }
 
         try {
-            switch (recommendationManager.recommendTeams(user.getUserId())) {
+            switch (recommendationManager.recommendTeams(user.getUserId(), activityHistoryApplied)) {
                 case SURVEY_REQUIRED -> flash.addFlashAttribute("message",
                         "스터디 타입 검사를 먼저 완료해 주세요.");
                 case NO_MATCHES -> flash.addFlashAttribute("message",
