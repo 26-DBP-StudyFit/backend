@@ -1,26 +1,24 @@
 package com.DBP.StudyFit.manager;
 
-import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
 import com.DBP.StudyFit.JDBCUtil;
-import com.DBP.StudyFit.domain.BalanceCriterion;
-import com.DBP.StudyFit.domain.BalanceItem;
 import com.DBP.StudyFit.domain.MatchCriterion;
+import com.DBP.StudyFit.domain.MatchResult;
+import com.DBP.StudyFit.domain.RegionCode;
 import com.DBP.StudyFit.domain.StudyProfile;
 import com.DBP.StudyFit.domain.StudyType;
 import com.DBP.StudyFit.domain.SurveyDistribution;
@@ -34,18 +32,19 @@ import com.DBP.StudyFit.exception.NotTeamMemberException;
 
 @Service
 public class TeamBalanceManager {
-    private static final int MIN_RESPONSES = 2;
-    private static final BigDecimal BALANCED_SCORE = BigDecimal.valueOf(70);
-
     private final TeamManager teamManager;
     private final JoinApplicationManager applications;
     private final StudyProfileManager profiles;
+    private final MatchingManager matching;
+    private final ActivityManager activity;
 
     public TeamBalanceManager(TeamManager teamManager, JoinApplicationManager applications,
-                              StudyProfileManager profiles) {
+                              StudyProfileManager profiles, MatchingManager matching, ActivityManager activity) {
         this.teamManager = teamManager;
         this.applications = applications;
         this.profiles = profiles;
+        this.matching = matching;
+        this.activity = activity;
     }
 
     public FormData getTeamBalanceFormData(int teamId, int leaderId) throws SQLException {
@@ -73,23 +72,40 @@ public class TeamBalanceManager {
                     .orElseThrow(CandidateUnavailableException::new);
         }
 
-        TeamBalanceSnapshots snapshots = readSnapshots(teamId, data.members(), candidate);
-        Map<Question, SurveyDistribution> distributions = new EnumMap<>(Question.class);
-        for (Question question : Question.values()) {
-            SurveyDistribution.Column current = distribution(question, snapshots.current());
-            SurveyDistribution.Column after = snapshots.after() == null
-                    ? null : distribution(question, snapshots.after());
-            distributions.put(question, new SurveyDistribution(question.label, current, after));
+        List<StudyProfile> memberProfiles;
+        StudyProfile candidateProfile;
+        try (Connection connection = new JDBCUtil().getConnection()) {
+            memberProfiles = readMemberProfiles(connection, data.members());
+            candidateProfile = candidate == null ? null : profiles.findProfile(connection, candidate.getUserId());
         }
 
-        List<BalanceItem> items = calculateBalanceItems(distributions);
-        BigDecimal currentScore = overallScore(items, BalanceItem::getCurrent);
-        BigDecimal balanceScore = candidate == null
-                ? currentScore : overallScore(items, BalanceItem::getAfter);
+        int memberCount = data.members().size();
+        TeamProfileSnapshot current = TeamProfileSnapshot.fromProfiles(teamId, memberCount, memberProfiles);
+        TeamProfileSnapshot after = null;
+        Integer candidateFitPercent = null;
+        if (candidate != null) {
+            MatchResult match = matching.evaluate(candidateProfile, data.team(), current,
+                    activity.calculateOverallActivityMetrics(candidate.getUserId())).getMatchResult();
+            if (match.getTotalScore() != null) {
+                candidateFitPercent = match.getTotalScore().setScale(0, RoundingMode.HALF_UP).intValueExact();
+            }
 
-        return new TeamBalanceResult(data.team(), candidate, data.members().size(),
-                currentScore, balanceScore, items, List.copyOf(distributions.values()),
-                LocalDateTime.now());
+            if (candidateProfile != null) {
+                memberProfiles.add(candidateProfile);
+            }
+            after = TeamProfileSnapshot.fromProfiles(teamId, memberCount + 1, memberProfiles);
+        }
+
+        List<SurveyDistribution> distributions = new ArrayList<>();
+        for (Question question : Question.values()) {
+            SurveyDistribution.Column currentColumn = distribution(question, current);
+            SurveyDistribution.Column afterColumn = after == null ? null : distribution(question, after);
+            String explanation = candidate == null ? null : question.explainCandidate(
+                    candidateProfile, current.responsesFor(question.criterion), data.team().getRegionCode());
+            distributions.add(new SurveyDistribution(question.label, currentColumn, afterColumn, explanation));
+        }
+        return new TeamBalanceResult(data.team(), candidate, memberCount, candidateFitPercent,
+                List.copyOf(distributions), LocalDateTime.now());
     }
 
     private TeamData loadTeam(int teamId, int leaderId) throws SQLException {
@@ -136,26 +152,6 @@ public class TeamBalanceManager {
         return memberProfiles;
     }
 
-    private TeamBalanceSnapshots readSnapshots(
-            int teamId, List<TeamMember> members, ApplicationListDTO candidate) throws SQLException {
-        try (Connection connection = new JDBCUtil().getConnection()) {
-            List<StudyProfile> memberProfiles = readMemberProfiles(connection, members);
-            TeamProfileSnapshot current =
-                    TeamProfileSnapshot.fromProfiles(teamId, members.size(), memberProfiles);
-            if (candidate == null) {
-                return new TeamBalanceSnapshots(current, null);
-            }
-
-            StudyProfile candidateProfile = profiles.findProfile(connection, candidate.getUserId());
-            if (candidateProfile != null) {
-                memberProfiles.add(candidateProfile);
-            }
-            TeamProfileSnapshot after =
-                    TeamProfileSnapshot.fromProfiles(teamId, members.size() + 1, memberProfiles);
-            return new TeamBalanceSnapshots(current, after);
-        }
-    }
-
     private SurveyDistribution.Column distribution(Question question, TeamProfileSnapshot snapshot) {
         Map<String, Integer> responses = snapshot.responsesFor(question.criterion);
         List<SurveyDistribution.Count> counts = question.choices.stream()
@@ -164,87 +160,6 @@ public class TeamBalanceManager {
                 .toList();
         int valid = counts.stream().mapToInt(SurveyDistribution.Count::getCount).sum();
         return new SurveyDistribution.Column(counts, snapshot.getMemberCount() - valid);
-    }
-
-    private List<BalanceItem> calculateBalanceItems(Map<Question, SurveyDistribution> distributions) {
-        return List.of(
-                item(BalanceCriterion.STUDY_STYLE_DIVERSITY, distributions,
-                        Question.STUDY_TIME, Question.STUDY_METHOD),
-                item(BalanceCriterion.PLANNING_STYLE_BALANCE, distributions,
-                        Question.PLANNING_STYLE),
-                item(BalanceCriterion.COMMUNICATION_STYLE_BALANCE, distributions,
-                        Question.COMMUNICATION_STYLE),
-                item(BalanceCriterion.ACTIVITY_LEVEL_BALANCE, distributions,
-                        Question.STUDY_INTENSITY));
-    }
-
-    private BalanceItem item(BalanceCriterion criterion,
-                             Map<Question, SurveyDistribution> distributions,
-                             Question... questions) {
-        List<BigDecimal> currentScores = new ArrayList<>();
-        List<BigDecimal> afterScores = new ArrayList<>();
-        for (Question question : questions) {
-            SurveyDistribution distribution = distributions.get(question);
-            currentScores.add(questionScore(distribution.getCurrent()));
-            afterScores.add(questionScore(distribution.getAfter()));
-        }
-
-        boolean hasCandidate = distributions.get(questions[0]).getAfter() != null;
-        BalanceItem.Score current = judgment(mean(currentScores));
-        BalanceItem.Score after = hasCandidate ? judgment(mean(afterScores)) : null;
-        return new BalanceItem(criterion, current, after);
-    }
-
-    private BigDecimal questionScore(SurveyDistribution.Column distribution) {
-        if (distribution == null) {
-            return null;
-        }
-
-        List<SurveyDistribution.Count> counts = distribution.getCounts();
-        long valid = counts.stream().mapToLong(SurveyDistribution.Count::getCount).sum();
-        if (valid < MIN_RESPONSES) {
-            return null;
-        }
-
-        // 균등 분포에서 가장 멀리 쏠린 경우의 거리를 기준으로 0~100점을 산정한다.
-        int choices = counts.size();
-        long distance = counts.stream()
-                .mapToLong(option -> Math.abs((long) choices * option.getCount() - valid))
-                .sum();
-        long maxDistance = 2L * (choices - 1) * valid;
-
-        return BigDecimal.valueOf(maxDistance - distance).movePointRight(2)
-                .divide(BigDecimal.valueOf(maxDistance), 4, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal overallScore(List<BalanceItem> items,
-                                    Function<BalanceItem, BalanceItem.Score> column) {
-        List<BigDecimal> scores = new ArrayList<>();
-        for (BalanceItem item : items) {
-            scores.add(column.apply(item).getValue());
-        }
-        return mean(scores);
-    }
-
-    private BigDecimal mean(List<BigDecimal> scores) {
-        BigDecimal sum = BigDecimal.ZERO;
-        int count = 0;
-        for (BigDecimal score : scores) {
-            if (score != null) {
-                sum = sum.add(score);
-                count++;
-            }
-        }
-        return count == 0 ? null
-                : sum.divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP);
-    }
-
-    private BalanceItem.Score judgment(BigDecimal score) {
-        if (score == null) {
-            return new BalanceItem.Score(null, "판정 보류");
-        }
-        String label = score.compareTo(BALANCED_SCORE) >= 0 ? "균형" : "쏠림";
-        return new BalanceItem.Score(score, label);
     }
 
     public record FormData(Team team, List<TeamMember> members,
@@ -260,34 +175,81 @@ public class TeamBalanceManager {
     private record TeamData(Team team, List<TeamMember> members) {
     }
 
-    private record TeamBalanceSnapshots(TeamProfileSnapshot current, TeamProfileSnapshot after) {
-    }
-
-    private record Choice(String code, String label) {
+    private record Choice(String code, String label, String suggestion) {
     }
 
     private enum Question {
         STUDY_TIME("선호 학습 시간", MatchCriterion.STUDY_TIME,
-                new Choice(StudyType.MORNING, "아침형"), new Choice(StudyType.NIGHT, "밤형")),
+                "정기 모임에 참석할 수 있는 시간대를 합류 전에 맞춰 보세요.",
+                new Choice(StudyType.MORNING, "아침형", "오전 모임에 참여하거나 아침에 진행한 내용을 공유하는 방식이 잘 맞을 수 있어요."),
+                new Choice(StudyType.NIGHT, "밤형", "저녁 모임에 참여하거나 늦은 시간에 풀이를 정리해 공유하는 방식이 잘 맞을 수 있어요.")),
         STUDY_METHOD("학습 방식", MatchCriterion.STUDY_METHOD,
-                new Choice(StudyType.TOGETHER, "함께"), new Choice(StudyType.ALONE, "독립")),
+                "첫 모임에서 함께 문제를 풀 시간과 각자 공부할 시간을 나눠 보세요.",
+                new Choice(StudyType.TOGETHER, "함께", "모임에서 함께 문제를 풀고 서로의 풀이를 확인하는 방식에 자연스럽게 참여할 수 있어요."),
+                new Choice(StudyType.ALONE, "독립", "각자 맡은 분량을 공부하고 모임에서 풀이를 공유하는 방식이라면 자연스럽게 참여할 수 있어요.")),
         PLANNING_STYLE("계획 성향", MatchCriterion.PLANNING_STYLE,
-                new Choice(StudyType.PLANNED, "계획형"), new Choice(StudyType.FLEXIBLE, "유연형")),
+                "꼭 지킬 마감과 상황에 따라 바꿀 수 있는 일정을 미리 정해 보세요.",
+                new Choice(StudyType.PLANNED, "계획형", "주간 계획과 마감일을 공유하고 그에 맞춰 진행하는 방식이 잘 맞을 수 있어요."),
+                new Choice(StudyType.FLEXIBLE, "유연형", "공통 목표를 정해 두고 진행 상황에 따라 세부 일정을 조정하는 방식이 잘 맞을 수 있어요.")),
         COMMUNICATION_STYLE("소통 빈도", MatchCriterion.COMMUNICATION_STYLE,
-                new Choice("H", "자주"), new Choice("M", "보통"), new Choice("L", "가끔")),
+                "정기 공유 시간과 급한 연락 기준을 먼저 정해 보세요.",
+                new Choice("H", "자주", "막힌 문제나 진행 상황을 수시로 공유하는 방식이 잘 맞을 수 있어요."),
+                new Choice("M", "보통", "정기적으로 진행 상황을 공유하고 필요할 때 추가로 연락하는 방식이 잘 맞을 수 있어요."),
+                new Choice("L", "가끔", "평소에는 공부에 집중하고 필요한 내용은 모아서 공유하는 방식이 잘 맞을 수 있어요.")),
         STUDY_INTENSITY("학습 강도", MatchCriterion.STUDY_INTENSITY,
-                new Choice("H", "높음"), new Choice("M", "보통"), new Choice("L", "낮음")),
+                "첫 주에 함께 할 필수 분량과 추가로 할 선택 과제를 나눠 보세요.",
+                new Choice("H", "높음", "목표 분량을 정해 집중적으로 진행하는 모임에 맞춰 참여하기 수월할 수 있어요."),
+                new Choice("M", "보통", "꾸준히 진행하면서 여유가 있을 때 추가 과제를 하는 방식이 잘 맞을 수 있어요."),
+                new Choice("L", "낮음", "부담 없는 기본 분량을 정하고 꾸준히 이어가는 방식이 잘 맞을 수 있어요.")),
         ACTIVITY_MODE("대면·비대면 선호", MatchCriterion.ACTIVITY_MODE,
-                new Choice("O", "대면"), new Choice("X", "비대면"));
+                "모임 장소와 온라인 참여 가능 여부를 합류 전에 정해 보세요.",
+                new Choice("O", "대면", "같은 공간에서 질문이나 풀이를 바로 주고받는 모임 방식이 잘 맞을 수 있어요."),
+                new Choice("X", "비대면", "화상 모임과 공유 문서로 진행하는 방식이 잘 맞을 수 있어요."));
 
         private final String label;
         private final MatchCriterion criterion;
+        private final String discussion;
         private final List<Choice> choices;
 
-        Question(String label, MatchCriterion criterion, Choice... choices) {
+        Question(String label, MatchCriterion criterion, String discussion, Choice... choices) {
             this.label = label;
             this.criterion = criterion;
+            this.discussion = discussion;
             this.choices = List.of(choices);
+        }
+
+        String explainCandidate(StudyProfile profile, Map<String, Integer> teamAnswers, RegionCode region) {
+            String answer = criterion.answerOf(profile);
+            if (answer == null) {
+                return "후보의 설문 응답이 없어 이 항목을 비교하기 어려워요. " + discussion;
+            }
+
+            Choice choice = choices.stream().filter(option -> option.code().equals(answer))
+                    .findFirst().orElseThrow();
+            String introduction = "후보의 선호는 ‘" + choice.label() + "’입니다. ";
+            if (this == ACTIVITY_MODE && region == RegionCode.ONLINE) {
+                if ("X".equals(answer)) {
+                    return introduction + "팀의 비대면 모집 조건과 같아요. " + choice.suggestion();
+                }
+                return introduction + "팀은 비대면으로 모집하고 있어요. 화상 모임으로도 꾸준히 참여할 수 있는지 확인해 보세요.";
+            }
+
+            int total = teamAnswers.values().stream().mapToInt(Integer::intValue).sum();
+            if (total == 0) {
+                return introduction + "현재 팀의 응답이 없어 이 항목을 비교하기 어려워요. " + discussion;
+            }
+
+            for (Choice teamChoice : choices) {
+                if (teamAnswers.getOrDefault(teamChoice.code(), 0) > total / 2) {
+                    if (teamChoice.equals(choice)) {
+                        return introduction + "팀에서 가장 많이 고른 응답과 같아요. " + choice.suggestion();
+                    }
+                    return introduction + "팀은 ‘" + teamChoice.label() + "’ 응답이 더 많아 이 부분의 선호가 조금 달라요. "
+                            + discussion;
+                }
+            }
+
+            return introduction + "팀 안에서도 이 항목의 선호가 나뉘어요. " + discussion;
         }
     }
 }

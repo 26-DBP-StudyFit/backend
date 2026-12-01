@@ -29,7 +29,7 @@
     </c:if>
     <c:if test="${leaderFlag}">
       <a class="btn outline sm" href="${ctx}/teams/${team.teamId}/applications">가입 신청</a>
-      <a class="btn outline sm" href="${ctx}/leader/teams/${team.teamId}/balance/form">팀 균형 분석</a>
+      <a class="btn outline sm" href="${ctx}/leader/teams/${team.teamId}/balance/form">팀 성향 분석</a>
     </c:if>
     <c:if test="${not isMember}">
       <c:set var="saved" value="${not empty bookmarkedTeamIds[team.teamId]}"/>

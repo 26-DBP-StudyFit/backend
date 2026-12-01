@@ -1,6 +1,5 @@
 package com.DBP.StudyFit.domain;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -12,9 +11,7 @@ public class TeamBalanceResult {
     Team team;
     ApplicationListDTO candidate;
     int memberCount;
-    BigDecimal currentScore;
-    BigDecimal balanceScore;
-    List<BalanceItem> items;
+    Integer candidateFitPercent;
     List<SurveyDistribution> distributions;
     LocalDateTime calculatedAt;
 }

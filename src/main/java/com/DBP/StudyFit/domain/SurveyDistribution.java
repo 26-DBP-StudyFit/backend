@@ -1,6 +1,7 @@
 package com.DBP.StudyFit.domain;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import lombok.Value;
 
@@ -9,24 +10,29 @@ public class SurveyDistribution {
     String label;
     Column current;
     Column after;
+    String candidateExplanation;
 
-    public String getChangeDescription() {
-        if (after == null || current.getCounts().size() != 2) {
-            return null;
+    public String getExplanation() {
+        if (after != null) {
+            return candidateExplanation;
         }
 
-        Count first = current.getCounts().get(0);
-        Count second = current.getCounts().get(1);
-        int beforeGap = Math.abs(first.getCount() - second.getCount());
-        int afterGap = Math.abs(after.getCounts().get(0).getCount()
-                - after.getCounts().get(1).getCount());
-        if (beforeGap == afterGap) {
-            return null;
+        int highestCount = current.getCounts().stream().mapToInt(Count::getCount).max().orElse(0);
+        if (highestCount == 0) {
+            return "현재 팀에 이 항목의 유효 응답이 없어요.";
         }
 
-        String change = afterGap < beforeGap ? "줄었습니다." : "늘었습니다.";
-        return first.getLabel() + " / " + second.getLabel() + " 인원 차이가 "
-                + beforeGap + "명에서 " + afterGap + "명으로 " + change;
+        List<String> mostCommon = current.getCounts().stream()
+                .filter(option -> option.getCount() == highestCount)
+                .map(Count::getLabel)
+                .toList();
+        if (mostCommon.size() == 1) {
+            return "현재 팀에서 ‘%s’ 응답이 %d명으로 가장 많아요."
+                    .formatted(mostCommon.getFirst(), highestCount);
+        }
+        String labels = mostCommon.stream().map(option -> "‘" + option + "’")
+                .collect(Collectors.joining(", "));
+        return "%s 응답이 각각 %d명으로 가장 많아요.".formatted(labels, highestCount);
     }
 
     @Value

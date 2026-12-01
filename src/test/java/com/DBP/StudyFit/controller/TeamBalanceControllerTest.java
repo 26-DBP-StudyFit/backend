@@ -1,6 +1,5 @@
 package com.DBP.StudyFit.controller;
 
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -12,7 +11,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.DBP.StudyFit.JDBCUtil;
+import com.DBP.StudyFit.domain.ActivityMetrics;
+import com.DBP.StudyFit.domain.AttendanceStatus;
 import com.DBP.StudyFit.domain.StudyProfile;
+import com.DBP.StudyFit.domain.RegionCode;
 import com.DBP.StudyFit.domain.Team;
 import com.DBP.StudyFit.domain.TeamBalanceResult;
 import com.DBP.StudyFit.domain.TeamMember;
@@ -20,7 +22,9 @@ import com.DBP.StudyFit.domain.TeamMemberRole;
 import com.DBP.StudyFit.domain.User;
 import com.DBP.StudyFit.dto.ApplicationListDTO;
 import com.DBP.StudyFit.exception.NotTeamMemberException;
+import com.DBP.StudyFit.manager.ActivityManager;
 import com.DBP.StudyFit.manager.JoinApplicationManager;
+import com.DBP.StudyFit.manager.MatchingManager;
 import com.DBP.StudyFit.manager.StudyProfileManager;
 import com.DBP.StudyFit.manager.TeamBalanceManager;
 import com.DBP.StudyFit.manager.TeamManager;
@@ -51,11 +55,12 @@ class TeamBalanceControllerTest {
     private final TeamManager teams = mock(TeamManager.class);
     private final JoinApplicationManager applications = mock(JoinApplicationManager.class);
     private final StudyProfileManager profiles = mock(StudyProfileManager.class);
+    private final ActivityManager activity = mock(ActivityManager.class);
     private final Connection connection = mock(Connection.class);
     private final User leader = new User();
     private final ApplicationListDTO candidate = new ApplicationListDTO();
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new TeamBalanceController(
-            new TeamBalanceManager(teams, applications, profiles))).build();
+            new TeamBalanceManager(teams, applications, profiles, new MatchingManager(profiles, teams), activity))).build();
 
     @BeforeEach
     void setUp() {
@@ -111,32 +116,51 @@ class TeamBalanceControllerTest {
             TeamBalanceResult result = result(mvc.perform(
                     post(URL).sessionAttr(USER, leader).param("candidateId", "")));
             assertNull(result.getCandidate());
-            assertEquals(new BigDecimal("50.00"), result.getBalanceScore());
+            assertNull(result.getCandidateFitPercent());
             assertEquals(6, result.getDistributions().size());
-            assertEquals(4, result.getItems().size());
+            assertEquals(3, result.getDistributions().getFirst().getCurrent().getCounts().getLast().getCount());
+            assertEquals("현재 팀에서 ‘밤형’ 응답이 3명으로 가장 많아요.",
+                    result.getDistributions().getFirst().getExplanation());
             assertTrue(result.getDistributions().stream().allMatch(distribution -> distribution.getAfter() == null));
-            assertTrue(result.getItems().stream().allMatch(item -> item.getAfter() == null));
-            verifyNoInteractions(applications);
+            verifyNoInteractions(applications, activity);
         }
     }
 
     @Test
-    void candidateChangesBalanceAndDistributionAndKeepsApplicationId() throws Exception {
+    void candidateFitUsesCurrentMembersAndActivityWhileDistributionShowsAfter() throws Exception {
         givenTimes("M", "N", "N", "N");
+        when(profiles.findProfile(connection, CANDIDATE_ID))
+                .thenReturn(new StudyProfile(CANDIDATE_ID, "M", "X", null, null, null, null));
+        when(activity.calculateOverallActivityMetrics(CANDIDATE_ID))
+                .thenReturn(ActivityMetrics.calculate(List.of(AttendanceStatus.PRESENT), 1, 1));
+        try (var jdbc = mockConstruction(JDBCUtil.class,
+                (mock, context) -> when(mock.getConnection()).thenReturn(connection))) {
+            TeamBalanceResult result = result(mvc.perform(
+                    post(URL).sessionAttr(USER, leader).param("candidateId", "5")));
+            assertEquals(APPLICATION_ID, result.getCandidate().getApplicationId());
+            // (학습 시간 25 × 20 + 활동 방식 0 × 15 + 활동 점수 100 × 10) / 45
+            assertEquals(33, result.getCandidateFitPercent());
+            assertEquals(1, result.getDistributions().getFirst().getCurrent().getCounts().getFirst().getCount());
+            assertEquals(2, result.getDistributions().getFirst().getAfter().getCounts().getFirst().getCount());
+            assertEquals("후보의 선호는 ‘아침형’입니다. 팀은 ‘밤형’ 응답이 더 많아 이 부분의 선호가 조금 달라요. 정기 모임에 참석할 수 있는 시간대를 합류 전에 맞춰 보세요.",
+                    result.getDistributions().getFirst().getExplanation());
+            assertEquals(1, result.getDistributions().getLast().getAfter().getCounts().getLast().getCount());
+        }
+    }
+
+    @Test
+    void candidateExplanationUsesSharedPreferencesAndOnlineRecruitmentConditions() throws Exception {
+        givenTimes("M", "M", "M", "N");
+        teams.findTeam(TEAM_ID).setRegionCode(RegionCode.ONLINE);
         when(profiles.findProfile(connection, CANDIDATE_ID))
                 .thenReturn(new StudyProfile(CANDIDATE_ID, "M", "X", null, null, null, null));
         try (var jdbc = mockConstruction(JDBCUtil.class,
                 (mock, context) -> when(mock.getConnection()).thenReturn(connection))) {
             TeamBalanceResult result = result(mvc.perform(
                     post(URL).sessionAttr(USER, leader).param("candidateId", "5")));
-            assertEquals(APPLICATION_ID, result.getCandidate().getApplicationId());
-            assertEquals(new BigDecimal("50.00"), result.getCurrentScore());
-            assertEquals(new BigDecimal("80.00"), result.getBalanceScore());
-            assertEquals("쏠림", result.getItems().getFirst().getCurrent().getJudgment());
-            assertEquals("균형", result.getItems().getFirst().getAfter().getJudgment());
-            assertEquals("아침형 / 밤형 인원 차이가 2명에서 1명으로 줄었습니다.",
-                    result.getDistributions().getFirst().getChangeDescription());
-            assertEquals(1, result.getDistributions().getLast().getAfter().getCounts().getLast().getCount());
+            assertTrue(result.getDistributions().getFirst().getExplanation().contains("오전 모임에 참여하거나"));
+            assertTrue(result.getDistributions().getLast().getExplanation().contains("팀의 비대면 모집 조건과 같아요"));
+            assertTrue(result.getDistributions().get(2).getExplanation().contains("후보의 설문 응답이 없어"));
         }
     }
 
@@ -150,15 +174,14 @@ class TeamBalanceControllerTest {
     }
 
     @Test
-    void insufficientResponsesAreDifferentFromZeroAndDatabaseFailure() throws Exception {
+    void missingResponsesAreCountedAndDatabaseFailureIsReported() throws Exception {
         givenTimes("M", "M", "?", null);
         try (var jdbc = mockConstruction(JDBCUtil.class,
                 (mock, context) -> when(mock.getConnection()).thenReturn(connection))) {
             TeamBalanceResult result = result(mvc.perform(post(URL).sessionAttr(USER, leader)));
             assertEquals(2, result.getDistributions().getFirst().getCurrent().getMissing());
-            assertEquals(new BigDecimal("0.00"), result.getBalanceScore());
-            assertNull(result.getItems().get(1).getCurrent().getValue());
-            assertEquals("판정 보류", result.getItems().get(1).getCurrent().getJudgment());
+            assertEquals(2, result.getDistributions().getFirst().getCurrent().getCounts().getFirst().getCount());
+            assertNull(result.getCandidateFitPercent());
 
             when(profiles.findProfile(connection, LEADER_ID)).thenThrow(new SQLException("조회 실패"));
             mvc.perform(post(URL).sessionAttr(USER, leader))

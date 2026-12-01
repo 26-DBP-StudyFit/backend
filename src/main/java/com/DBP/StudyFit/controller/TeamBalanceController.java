@@ -69,7 +69,6 @@ public class TeamBalanceController {
 
         TeamBalanceResult result = balanceManager.analyzeBalance(teamId, user.getUserId(), candidateId);
         model.addAttribute("balanceResult", result);
-        model.addAttribute("balanceItems", result.getItems());
         return "team/teamBalanceResult";
     }
 
@@ -85,8 +84,8 @@ public class TeamBalanceController {
 
     @ExceptionHandler({SQLException.class, IllegalStateException.class})
     public ModelAndView readFailed(Exception exception) {
-        LOG.error("팀 구성 균형 분석 조회 실패", exception);
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "팀 구성 정보를 가져오지 못했습니다.");
+        LOG.error("팀 성향 분석 조회 실패", exception);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "팀 성향 분석 결과를 가져오지 못했습니다.");
     }
 
     private ModelAndView error(HttpStatus status, String message) {

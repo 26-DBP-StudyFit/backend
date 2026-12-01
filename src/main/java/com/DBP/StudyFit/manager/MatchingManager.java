@@ -88,8 +88,8 @@ public class MatchingManager {
         return evaluate(profile, team, snapshot, activityMetrics);
     }
 
-    private MatchEvaluation evaluate(StudyProfile profile, Team team, TeamProfileSnapshot snapshot,
-                                     ActivityMetrics activityMetrics) {
+    MatchEvaluation evaluate(StudyProfile profile, Team team, TeamProfileSnapshot snapshot,
+                             ActivityMetrics activityMetrics) {
         int teamId = team.getTeamId();
         List<ProfileComparison> comparisons = new ArrayList<>();
         List<CriterionScore> criterionScores = new ArrayList<>();

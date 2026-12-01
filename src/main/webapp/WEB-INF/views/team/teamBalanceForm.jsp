@@ -1,11 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jsp" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp">
-  <jsp:param name="title" value="팀 구성 균형 분석"/>
+  <jsp:param name="title" value="팀 성향 분석"/>
 </jsp:include>
 
 <div class="page-head">
-  <h1>팀 구성 균형 분석</h1>
+  <h1>팀 성향 분석</h1>
   <span class="chip"><c:out value="${team.title}"/></span>
   <span class="chip soft">팀장 전용</span>
 </div>

@@ -91,7 +91,7 @@
 
 <div class="row between">
   <a class="btn outline" href="${backUrl}">신청 상세로</a>
-  <a class="btn" href="${ctx}/leader/teams/${team.teamId}/balance/form?candidateId=${candidateId}">팀 균형 분석하기</a>
+  <a class="btn" href="${ctx}/leader/teams/${team.teamId}/balance/form?candidateId=${candidateId}">팀 성향 분석하기</a>
 </div>
 
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

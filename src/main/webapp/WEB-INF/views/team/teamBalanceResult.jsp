@@ -1,7 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ include file="/WEB-INF/views/common/taglibs.jsp" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp">
-  <jsp:param name="title" value="팀 균형 분석 결과"/>
+  <jsp:param name="title" value="팀 성향 분석 결과"/>
 </jsp:include>
 
 <c:set var="team" value="${balanceResult.team}"/>
@@ -20,38 +20,28 @@
 
 <div class="page-head">
   <a class="back" href="${formUrl}">돌아가기</a>
-  <h1>팀 균형 분석 결과</h1>
+  <h1>팀 성향 분석 결과</h1>
   <span class="chip"><c:out value="${team.title}"/></span>
 </div>
 
-<section class="card row-card">
-  <div class="col grow">
-    <h2 class="card-title">종합 균형 점수</h2>
-    <div>
-      현재 팀
-      <c:choose>
-        <c:when test="${empty balanceResult.currentScore}">판정 보류</c:when>
-        <c:otherwise><b><fmt:formatNumber value="${balanceResult.currentScore}"
-                                         maxFractionDigits="2"/>점</b></c:otherwise>
-      </c:choose>
+<c:if test="${hasCandidate}">
+  <section class="card row-card">
+    <div class="col grow">
+      <h2 class="card-title">후보 FiT 일치도</h2>
+      <div><c:out value="${candidate.memberName}"/></div>
+      <p class="sub-text">후보를 현재 팀과 비교한 결과예요. 출석과 목표 기록으로 활동 점수를 계산할 수 있으면 함께 반영합니다.</p>
     </div>
-    <c:if test="${hasCandidate}">
-      <div>
-        <c:out value="${candidate.memberName}"/> 님 합류 후
-        <c:choose>
-          <c:when test="${empty balanceResult.balanceScore}">판정 보류</c:when>
-          <c:otherwise><b><fmt:formatNumber value="${balanceResult.balanceScore}"
-                                           maxFractionDigits="2"/>점</b></c:otherwise>
-        </c:choose>
-      </div>
-    </c:if>
-  </div>
-  <span class="chip soft">${hasCandidate ? '후보 포함 분석' : '현재 팀만 분석'}</span>
-</section>
+    <c:choose>
+      <c:when test="${balanceResult.candidateFitPercent ne null}">
+        <span class="score">${balanceResult.candidateFitPercent}%</span>
+      </c:when>
+      <c:otherwise><span class="sub-text">비교할 데이터가 없습니다.</span></c:otherwise>
+    </c:choose>
+  </section>
+</c:if>
 
 <section class="card">
   <h2 class="card-title">설문 응답 분포</h2>
-  <p class="sub-text">대면·비대면 선호는 분포에만 표시합니다.</p>
   <div style="overflow-x:auto">
     <table style="width:100%;text-align:left;border-spacing:12px">
       <thead>
@@ -68,9 +58,6 @@
           <tr>
             <th scope="row">
               <c:out value="${distribution.label}"/>
-              <c:if test="${not empty distribution.changeDescription}">
-                <div class="sub-text"><c:out value="${distribution.changeDescription}"/></div>
-              </c:if>
             </th>
             <c:forEach var="columnIndex" begin="0" end="${hasCandidate ? 1 : 0}">
               <c:set var="distributionColumn"
@@ -103,47 +90,28 @@
 </section>
 
 <section class="card">
-  <h2 class="card-title">항목별 균형 점수</h2>
-  <p class="sub-text">선택지별 인원이 고르게 분포할수록 점수가 높습니다. 유효 응답이 2건 이상인 설문 항목을 사용합니다.</p>
-  <div style="overflow-x:auto">
-    <table style="width:100%;text-align:left;border-spacing:12px">
-      <thead>
-        <tr>
-          <th scope="col">평가 항목</th>
-          <th scope="col">현재 팀</th>
-          <c:if test="${hasCandidate}"><th scope="col">후보 합류 후</th></c:if>
-        </tr>
-      </thead>
-      <tbody>
-        <c:forEach var="item" items="${balanceItems}">
-          <tr>
-            <th scope="row">
-              <c:out value="${item.criterion.label}"/>
-              <div class="sub-text"><c:out value="${item.criterion.description}"/></div>
-            </th>
-            <c:forEach var="columnIndex" begin="0" end="${hasCandidate ? 1 : 0}">
-              <c:set var="score" value="${columnIndex eq 0 ? item.current : item.after}"/>
-              <td>
-                <c:if test="${not empty score.value}">
-                  <fmt:formatNumber value="${score.value}" maxFractionDigits="2"/>점
-                </c:if>
-                <span class="chip ${score.judgment eq '균형' ? 'soft' : 'dashed'}">
-                  <c:out value="${score.judgment}"/>
-                </span>
-              </td>
-            </c:forEach>
-          </tr>
-        </c:forEach>
-      </tbody>
-    </table>
-  </div>
+  <h2 class="card-title">결과 해설</h2>
+  <c:if test="${hasCandidate}">
+    <p class="sub-text">설문 응답을 바탕으로 함께하기 좋은 운영 방식과 합류 전에 맞춰볼 점을 정리했어요.</p>
+    <c:if test="${not empty team.regionCode and team.regionCode.name() eq 'ONLINE'}">
+      <p class="sub-text">온라인 모집 팀의 활동 방식 점수는 후보 응답과 팀의 비대면 모집 조건을 비교해요.</p>
+    </c:if>
+  </c:if>
+  <dl class="team-analysis-explanations">
+    <c:forEach var="distribution" items="${balanceResult.distributions}">
+      <div class="item">
+        <dt><b><c:out value="${distribution.label}"/></b></dt>
+        <dd class="sub-text"><c:out value="${distribution.explanation}"/></dd>
+      </div>
+    </c:forEach>
+  </dl>
 </section>
 
 <div class="row between">
   <a class="btn outline" href="${formUrl}">다시 분석</a>
   <c:if test="${hasCandidate}">
     <a class="btn" href="${ctx}/teams/${team.teamId}/applications/${candidate.applicationId}">
-      신청 승인하러 가기
+      가입 신청 상세 보기
     </a>
   </c:if>
 </div>
